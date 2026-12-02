@@ -201,8 +201,8 @@ public class Actuators {
     }
 
     public void intakeRampUp() {
-        intakeServoLeft.setPosition(0.1);
-        intakeServoRight.setPosition(0.1);
+        intakeServoLeft.setPosition(0.05);
+        intakeServoRight.setPosition(0.05);
     }
 
 }

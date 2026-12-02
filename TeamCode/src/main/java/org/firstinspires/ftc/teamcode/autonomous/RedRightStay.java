@@ -58,7 +58,7 @@ public class RedRightStay extends LinearOpMode {
         Action launchPositionRight =
                 drive.actionBuilder(startPose)
                         .strafeToLinearHeading(
-                                new Vector2d(47, -11.5),
+                                new Vector2d(50, -11.5),
                                 Math.toRadians(180)
                         )
                         .build();
@@ -66,14 +66,14 @@ public class RedRightStay extends LinearOpMode {
         // 1. GARDEN (GROUND PICKUP) - Starts from initial launch position
         Action pickupGroundPosition =
                 drive.actionBuilder(
-                                new Pose2d(47, -11.5, Math.toRadians(180))
+                                new Pose2d(50, -11.5, Math.toRadians(180))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(50, -51),
                                 Math.toRadians(0)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(60, -54),
+                                new Vector2d(63, -54),
                                 Math.toRadians(0)
                         )
                         .build();
@@ -81,7 +81,7 @@ public class RedRightStay extends LinearOpMode {
         // 2. RETURN TO RED LAUNCH POSITION FROM GARDEN
         Action returnFromGardenToLaunch =
                 drive.actionBuilder(
-                                new Pose2d(60, -54, Math.toRadians(0))
+                                new Pose2d(63, -54, Math.toRadians(0))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(52, -51),
@@ -102,17 +102,17 @@ public class RedRightStay extends LinearOpMode {
                                 new Vector2d(28, -42),
                                 Math.toRadians(270)
                         )
-                        .strafeTo(new Vector2d(23, -55))
+                        .strafeTo(new Vector2d(23, -58))
                         .build();
 
         // 4. RETURN TO RED LAUNCH POSITION FROM FLOWER
         Action returnFromFlowerToLaunch =
                 drive.actionBuilder(
-                                new Pose2d(23, -55, Math.toRadians(270))
+                                new Pose2d(23, -58, Math.toRadians(270))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(49, -31),
-                                Math.toRadians(160)
+                                Math.toRadians(155)
                         )
                         .build();
 
@@ -128,7 +128,7 @@ public class RedRightStay extends LinearOpMode {
         // 5. RED SIDE PARK PATH (High speed crossing to park)
         Action parkRedSide =
                 drive.actionBuilder(
-                                new Pose2d(49, -31, Math.toRadians(160))
+                                new Pose2d(49, -31, Math.toRadians(155))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(20, -33),

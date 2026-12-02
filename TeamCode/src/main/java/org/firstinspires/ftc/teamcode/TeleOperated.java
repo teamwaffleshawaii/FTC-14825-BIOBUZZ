@@ -157,13 +157,14 @@ public class TeleOperated extends LinearOpMode {
                 if (aimLocalizer != null) aimLocalizer.update();
                 // Red left hive uses tags 30–33; red right uses tags 34–37.
                 int selectedFirstTag = aimRightHive ? 34 : 30;
-                Double selectedVisionTarget = isRedAlliance()
-                        ? TurretAimController.calculateTurretServoPositionForTags(
-                                currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3, 0.0)
-                        : null;
                 int hiveIndex = aimRightHive ? 1 : 0;
                 Double selectedTx = isRedAlliance() ? TurretAimController.getAngleForTags(
                         currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3) : null;
+                double selectedCrossVelocity = selectedTx == null ? 0.0
+                        : drivetrain.getTangentialVelocityMps(selectedTx);
+                Double selectedVisionTarget = selectedTx == null ? null
+                        : TurretAimController.calculateTurretServoPositionForTags(
+                                currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3, selectedCrossVelocity);
                 if (odometryAimEnabled && selectedVisionTarget != null && selectedTx != null) {
                     Pose2d pose = aimLocalizer.getPose();
                     double bearing = pose.heading.toDouble() - Math.toRadians(selectedTx);
@@ -179,8 +180,16 @@ public class TeleOperated extends LinearOpMode {
                             observedHiveX[hiveIndex] - pose.position.x);
                     double relative = bearing - pose.heading.toDouble();
                     relative = Math.atan2(Math.sin(relative), Math.cos(relative));
+                    double relativeDegrees = Math.toDegrees(relative);
+                    double lead = 0.0;
+                    if (TurretAimController.TURRET_MOVING_LEAD_ENABLED) {
+                        double limit = Math.max(0.0, TurretAimController.MAX_TURRET_LEAD_DEGREES);
+                        lead = drivetrain.getTangentialVelocityMps(-relativeDegrees)
+                                * TurretAimController.TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS;
+                        lead = Math.max(-limit, Math.min(limit, lead));
+                    }
                     double target = TurretAimController.SERVO_CENTER
-                            + Math.toDegrees(relative) * TurretAimController.SERVO_PER_DEGREE;
+                            + (relativeDegrees + lead) * TurretAimController.SERVO_PER_DEGREE;
                     double min = Math.max(0.0, Math.min(1.0, TurretAimController.SERVO_MIN));
                     double max = Math.max(min, Math.min(1.0, TurretAimController.SERVO_MAX));
                     actuator.turretServo.setPosition(Math.max(min, Math.min(max, target)));
@@ -190,8 +199,16 @@ public class TeleOperated extends LinearOpMode {
                     double bearing = Math.atan2(hiveY - pose.position.y, hiveX - pose.position.x);
                     double relative = Math.atan2(Math.sin(bearing - pose.heading.toDouble()),
                             Math.cos(bearing - pose.heading.toDouble()));
+                    double relativeDegrees = Math.toDegrees(relative);
+                    double lead = 0.0;
+                    if (TurretAimController.TURRET_MOVING_LEAD_ENABLED) {
+                        double limit = Math.max(0.0, TurretAimController.MAX_TURRET_LEAD_DEGREES);
+                        lead = drivetrain.getTangentialVelocityMps(-relativeDegrees)
+                                * TurretAimController.TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS;
+                        lead = Math.max(-limit, Math.min(limit, lead));
+                    }
                     double target = TurretAimController.SERVO_CENTER
-                            + Math.toDegrees(relative) * TurretAimController.SERVO_PER_DEGREE;
+                            + (relativeDegrees + lead) * TurretAimController.SERVO_PER_DEGREE;
                     double min = Math.max(0.0, TurretAimController.SERVO_MIN);
                     double max = Math.min(1.0, TurretAimController.SERVO_MAX);
                     actuator.turretServo.setPosition(Math.max(min, Math.min(max, target)));
@@ -343,7 +360,7 @@ public class TeleOperated extends LinearOpMode {
             // STOP wins if X and Y are accidentally pressed together.
             flywheelEnabled = false;
             flywheelReadyRumbled = false;
-        } else if (gamepad2.x) {
+        } else if (gamepad1.x || gamepad2.x) {
             if (!flywheelEnabled) flywheelReadyRumbled = false;
             flywheelEnabled = true;
         }

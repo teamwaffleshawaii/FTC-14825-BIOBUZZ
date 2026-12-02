@@ -27,14 +27,14 @@ public class TurretAimController {
     public static double TX_CENTER_OFFSET_DEGREES = -1.0; //adjust this as needed
 
     // Angle and Hypotenuse velocity compensation parameters
-    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = true;
-    public static double HYPOTENUSE_SCALE = 0.05; // apply only 5% of the hypotenuse distance increase
-    public static double ANGLE_VELOCITY_PER_DEGREE = 0.05; // very small extra speed per degree off-center (ticks/sec)
-    public static double MAX_ANGLE_VELOCITY_BOOST = 2.0; // keep the total angular boost small (ticks/sec)
+    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = false; //if in a game were doing bad at launch from angles turn on - Jordan
+    public static double HYPOTENUSE_SCALE = 0.025; // apply only 2.5% of the hypotenuse distance increase
+    public static double ANGLE_VELOCITY_PER_DEGREE = 0.025; // extra speed per degree off-center (ticks/sec)
+    public static double MAX_ANGLE_VELOCITY_BOOST = 1.0; // cap the linear angular boost (ticks/sec)
 
     // Moving-shot turret lead parameters (Dashboard tunable)
-    public static boolean TURRET_MOVING_LEAD_ENABLED = true;
-    public static double TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS = 8.5; // degrees turret lead per m/s cross-field velocity (tuned for latency)
+    public static boolean TURRET_MOVING_LEAD_ENABLED = false; //set this to true if you wanna use it, its wip - Jordan
+    public static double TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS = 11.0; // degrees turret lead per m/s cross-field velocity
     public static double MAX_TURRET_LEAD_DEGREES = 20.0; // cap on lead angle correction (degrees)
 
     // Calibrated relative TX offsets for four adjacent tags; reused across RED and BLUE tag groups.
