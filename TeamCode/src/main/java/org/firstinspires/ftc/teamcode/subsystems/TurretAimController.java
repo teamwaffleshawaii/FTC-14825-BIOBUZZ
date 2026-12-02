@@ -27,10 +27,10 @@ public class TurretAimController {
     public static double TX_CENTER_OFFSET_DEGREES = -1.0; //adjust this as needed
 
     // Angle and Hypotenuse velocity compensation parameters
-    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = false;
-    public static double HYPOTENUSE_SCALE = 0.58; // factor for 1/cos(theta) hypotenuse distance scaling (tuned down slightly to eliminate overshooting)
-    public static double ANGLE_VELOCITY_PER_DEGREE = 0.6; // extra speed boost per degree off-center (ticks/sec)
-    public static double MAX_ANGLE_VELOCITY_BOOST = 45.0; // cap on velocity boost from angled shots (ticks/sec)
+    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = true;
+    public static double HYPOTENUSE_SCALE = 0.05; // apply only 5% of the hypotenuse distance increase
+    public static double ANGLE_VELOCITY_PER_DEGREE = 0.05; // very small extra speed per degree off-center (ticks/sec)
+    public static double MAX_ANGLE_VELOCITY_BOOST = 2.0; // keep the total angular boost small (ticks/sec)
 
     // Moving-shot turret lead parameters (Dashboard tunable)
     public static boolean TURRET_MOVING_LEAD_ENABLED = true;
@@ -60,12 +60,17 @@ public class TurretAimController {
      * @return Servo position target (0.0 to 1.0) or null if no tags detected
      */
     public static Double calculateTurretServoPosition(LLResult frame, boolean redAlliance, double tangentialVelocityMps) {
+        return calculateTurretServoPositionForTags(frame, redAlliance ? 30 : 38,
+                redAlliance ? 37 : 45, tangentialVelocityMps);
+    }
+
+    /** Aim using only the selected group of four tags. */
+    public static Double calculateTurretServoPositionForTags(LLResult frame, int firstTagId,
+                                                              int lastTagId, double tangentialVelocityMps) {
         if (frame == null || !frame.isValid()) {
             return null;
         }
 
-        int firstTagId = redAlliance ? 30 : 38;
-        int lastTagId = redAlliance ? 37 : 45;
         double[] estimates = new double[8];
         int count = 0;
 
@@ -102,6 +107,25 @@ public class TurretAimController {
         double max = Math.max(min, Math.min(1.0, SERVO_MAX));
 
         return Math.max(min, Math.min(max, SERVO_CENTER - correction * SERVO_PER_DEGREE));
+    }
+
+    /** Returns the selected hive's TX error, or null when no selected tag is visible. */
+    public static Double getAngleForTags(LLResult frame, int firstTagId, int lastTagId) {
+        if (frame == null || !frame.isValid()) return null;
+        double[] estimates = new double[8];
+        int count = 0;
+        for (LLResultTypes.FiducialResult tag : frame.getFiducialResults()) {
+            int id = tag.getFiducialId();
+            double tx = tag.getTargetXDegrees();
+            if (id >= firstTagId && id <= lastTagId && Double.isFinite(tx) && count < estimates.length) {
+                estimates[count++] = tx - TAG_TX_OFFSETS[(id - firstTagId) % 4];
+            }
+        }
+        if (count == 0) return null;
+        Arrays.sort(estimates, 0, count);
+        double center = count % 2 == 1 ? estimates[count / 2]
+                : (estimates[count / 2 - 1] + estimates[count / 2]) / 2.0;
+        return center - TX_CENTER_OFFSET_DEGREES;
     }
 
     /**
@@ -161,9 +185,9 @@ public class TurretAimController {
         double absAngleDeg = Math.abs(txDegrees);
         if (absAngleDeg < 0.5) return baseVelocity; // negligible angle
 
-        // HYPOTENUSE & ANGULAR VELOCITY COMPENSATION COMMENTED OUT AS REQUESTED
-        /*
-        // 1. Hypotenuse distance factor: 1 / cos(angle)
+        // HYPOTENUSE & ANGULAR VELOCITY COMPENSATION
+
+         //1. Hypotenuse distance factor: 1  cos(angle)
         double angleRad = Math.toRadians(Math.min(60.0, absAngleDeg));
         double cosVal = Math.cos(angleRad);
         double hypotenuseFactor = cosVal > 0.1 ? (1.0 / cosVal) : 1.0;
@@ -177,11 +201,11 @@ public class TurretAimController {
 
         // 2. Additional linear angle boost per degree off-center (Dashboard tunable)
         double linearBoost = absAngleDeg * ANGLE_VELOCITY_PER_DEGREE;
-        linearBoost = Math.min(Math.max(0, MAX_ANGLE_VELOCITY_BOOST), linearBoost);
+        linearBoost = Math.min(Math.max(0.0, MAX_ANGLE_VELOCITY_BOOST), linearBoost);
 
         return compensatedVelocity + linearBoost;
-        */
 
-        return baseVelocity;
+
+
     }
 }

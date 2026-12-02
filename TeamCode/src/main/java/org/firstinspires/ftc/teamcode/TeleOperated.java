@@ -1,6 +1,9 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.roadrunner.Pose2d;
+import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
+import org.firstinspires.ftc.teamcode.odometry.PinpointLocalizer;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.hardware.limelightvision.LLResult;
@@ -31,6 +34,24 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 public class TeleOperated extends LinearOpMode {
 
     // References to the SAME objects created by Robot; no extra hardware setup.
+    // Starting field pose in inches and degrees; set to the robot's actual TeleOp placement.
+    public static double TELEOP_START_X = 0.0;
+    public static double TELEOP_START_Y = 0.0;
+    public static double TELEOP_START_HEADING_DEGREES = 0.0;
+    public static double RED_LEFT_HIVE_X = -15.0;
+    public static double RED_LEFT_HIVE_Y = -45.0;
+    // Set the measured right hive coordinates in Dashboard before selecting it.
+    public static double RED_RIGHT_HIVE_X = Double.NaN;
+    public static double RED_RIGHT_HIVE_Y = Double.NaN;
+    private PinpointLocalizer aimLocalizer;
+    protected boolean odometryAimEnabled = false;
+    private boolean aimLeftWasPressed = false;
+    private boolean aimRightWasPressed = false;
+    private boolean aimRightHive = false;
+    // Approximate distance from robot to hive when seen, in inches; tune in Dashboard.
+    public static double VISION_HIVE_DISTANCE_INCHES = 48.0;
+    private final double[] observedHiveX = {Double.NaN, Double.NaN};
+    private final double[] observedHiveY = {Double.NaN, Double.NaN};
     Robot robot;
     Actuators actuator;
     Sensors sensor;
@@ -95,6 +116,9 @@ public class TeleOperated extends LinearOpMode {
         defender = robot.defender;
         launcher = robot.launcher;
         visionVelocity = new AprilTagVelocityController(isRedAlliance());
+        aimLocalizer = new PinpointLocalizer(hardwareMap, MecanumDrive.PARAMS.inPerTick,
+                new Pose2d(TELEOP_START_X, TELEOP_START_Y,
+                        Math.toRadians(TELEOP_START_HEADING_DEGREES)));
 
         // Always clean up after STOP, even if a loop operation throws.
         try {
@@ -119,9 +143,69 @@ public class TeleOperated extends LinearOpMode {
                 double tangentialVelMps = drivetrain.getTangentialVelocityMps(angleDegrees);
                 Double turretTarget = TurretAimController.calculateTurretServoPosition(
                         currentAprilTagFrame, isRedAlliance(), tangentialVelMps);
-                if (turretTarget != null) {
+                if (gamepad2.dpad_up && !aimLeftWasPressed) {
+                    odometryAimEnabled = !(odometryAimEnabled && !aimRightHive);
+                    aimRightHive = false;
+                } else if (gamepad2.dpad_down && !aimRightWasPressed) {
+                    odometryAimEnabled = !(odometryAimEnabled && aimRightHive);
+                    aimRightHive = true;
+                }
+                aimLeftWasPressed = gamepad2.dpad_up;
+                aimRightWasPressed = gamepad2.dpad_down;
+                double hiveX = aimRightHive ? RED_RIGHT_HIVE_X : RED_LEFT_HIVE_X;
+                double hiveY = aimRightHive ? RED_RIGHT_HIVE_Y : RED_LEFT_HIVE_Y;
+                if (aimLocalizer != null) aimLocalizer.update();
+                // Red left hive uses tags 30–33; red right uses tags 34–37.
+                int selectedFirstTag = aimRightHive ? 34 : 30;
+                Double selectedVisionTarget = isRedAlliance()
+                        ? TurretAimController.calculateTurretServoPositionForTags(
+                                currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3, 0.0)
+                        : null;
+                int hiveIndex = aimRightHive ? 1 : 0;
+                Double selectedTx = isRedAlliance() ? TurretAimController.getAngleForTags(
+                        currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3) : null;
+                if (odometryAimEnabled && selectedVisionTarget != null && selectedTx != null) {
+                    Pose2d pose = aimLocalizer.getPose();
+                    double bearing = pose.heading.toDouble() - Math.toRadians(selectedTx);
+                    if (Double.isFinite(VISION_HIVE_DISTANCE_INCHES) && VISION_HIVE_DISTANCE_INCHES > 0) {
+                        observedHiveX[hiveIndex] = pose.position.x + VISION_HIVE_DISTANCE_INCHES * Math.cos(bearing);
+                        observedHiveY[hiveIndex] = pose.position.y + VISION_HIVE_DISTANCE_INCHES * Math.sin(bearing);
+                    }
+                    actuator.turretServo.setPosition(selectedVisionTarget);
+                } else if (odometryAimEnabled && isRedAlliance()
+                        && Double.isFinite(observedHiveX[hiveIndex]) && Double.isFinite(observedHiveY[hiveIndex])) {
+                    Pose2d pose = aimLocalizer.getPose();
+                    double bearing = Math.atan2(observedHiveY[hiveIndex] - pose.position.y,
+                            observedHiveX[hiveIndex] - pose.position.x);
+                    double relative = bearing - pose.heading.toDouble();
+                    relative = Math.atan2(Math.sin(relative), Math.cos(relative));
+                    double target = TurretAimController.SERVO_CENTER
+                            + Math.toDegrees(relative) * TurretAimController.SERVO_PER_DEGREE;
+                    double min = Math.max(0.0, Math.min(1.0, TurretAimController.SERVO_MIN));
+                    double max = Math.max(min, Math.min(1.0, TurretAimController.SERVO_MAX));
+                    actuator.turretServo.setPosition(Math.max(min, Math.min(max, target)));
+                } else if (odometryAimEnabled && aimLocalizer != null && isRedAlliance()
+                        && Double.isFinite(hiveX) && Double.isFinite(hiveY)) {
+                    Pose2d pose = aimLocalizer.getPose();
+                    double bearing = Math.atan2(hiveY - pose.position.y, hiveX - pose.position.x);
+                    double relative = Math.atan2(Math.sin(bearing - pose.heading.toDouble()),
+                            Math.cos(bearing - pose.heading.toDouble()));
+                    double target = TurretAimController.SERVO_CENTER
+                            + Math.toDegrees(relative) * TurretAimController.SERVO_PER_DEGREE;
+                    double min = Math.max(0.0, TurretAimController.SERVO_MIN);
+                    double max = Math.min(1.0, TurretAimController.SERVO_MAX);
+                    actuator.turretServo.setPosition(Math.max(min, Math.min(max, target)));
+                    telemetry.addData("Odometry pose", "%.1f, %.1f, %.1f deg", pose.position.x, pose.position.y, Math.toDegrees(pose.heading.toDouble()));
+                } else if (!odometryAimEnabled && turretTarget != null) {
                     actuator.turretServo.setPosition(turretTarget);
                 }
+                telemetry.addData("Odometry aim", !odometryAimEnabled ? "OFF"
+                        : aimLocalizer == null ? "No TeleOp pose"
+                        : !isRedAlliance() ? "Red coordinates only"
+                        : selectedVisionTarget != null ? (aimRightHive ? "Red right: Limelight" : "Red left: Limelight")
+                        : Double.isFinite(observedHiveX[hiveIndex]) ? "Estimated hive position (odometry)"
+                        : !Double.isFinite(hiveX) || !Double.isFinite(hiveY) ? "No selected tag; set right hive coordinates"
+                        : aimRightHive ? "Red right: odometry" : "Red left: odometry");
                 launch();
 
                 // Y is the operator's immediate launcher STOP / RESET command.

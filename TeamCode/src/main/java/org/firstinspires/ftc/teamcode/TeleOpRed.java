@@ -36,7 +36,7 @@ public class TeleOpRed extends TeleOperated {
             telemetry.addData("Turret Actual Servo", actuator.turretServo.getPosition());
             telemetry.addData("Turret Cross Lead (m/s)", String.format(java.util.Locale.US, "%.2f", tangentialVelMps));
 
-            if (AUTO_AIM_ENABLED && !launcher.isBusy()) {
+            if (AUTO_AIM_ENABLED && !odometryAimEnabled && !launcher.isBusy()) {
                 actuator.turretServo.setPosition(targetServo);
             }
         } else {

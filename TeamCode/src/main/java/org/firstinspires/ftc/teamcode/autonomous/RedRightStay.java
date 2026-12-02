@@ -1,14 +1,21 @@
 package org.firstinspires.ftc.teamcode.autonomous;
 
+import com.acmerobotics.roadrunner.AccelConstraint;
 import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.AngularVelConstraint;
+import com.acmerobotics.roadrunner.MinVelConstraint;
 import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.ProfileAccelConstraint;
 import com.acmerobotics.roadrunner.SequentialAction;
 import com.acmerobotics.roadrunner.SleepAction;
 import com.acmerobotics.roadrunner.Vector2d;
+import com.acmerobotics.roadrunner.VelConstraint;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
+
+import java.util.Arrays;
 
 import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Actuators;
@@ -82,14 +89,14 @@ public class RedRightStay extends LinearOpMode {
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(49, -31),
-                                Math.toRadians(180)
+                                Math.toRadians(160)
                         )
                         .build();
 
         // 3. RED FLOWER PICKUP
         Action flowerPosition =
                 drive.actionBuilder(
-                                new Pose2d(49, -31, Math.toRadians(180))
+                                new Pose2d(49, -31, Math.toRadians(160))
                         )
                         .splineTo(
                                 new Vector2d(28, -42),
@@ -105,22 +112,35 @@ public class RedRightStay extends LinearOpMode {
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(49, -31),
-                                Math.toRadians(180)
+                                Math.toRadians(160)
                         )
                         .build();
 
-        // 5. RED SIDE PARK PATH (Stays on RED alliance side)
+        // FAST PARK CONSTRAINTS
+        VelConstraint fastVel = new MinVelConstraint(Arrays.asList(
+                drive.kinematics.new WheelVelConstraint(95),
+                new AngularVelConstraint(Math.PI * 1.5)
+        ));
+
+        AccelConstraint fastAccel =
+                new ProfileAccelConstraint(-70, 75);
+
+        // 5. RED SIDE PARK PATH (High speed crossing to park)
         Action parkRedSide =
                 drive.actionBuilder(
-                                new Pose2d(49, -31, Math.toRadians(180))
+                                new Pose2d(49, -31, Math.toRadians(160))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(20, -33),
-                                Math.toRadians(90)
+                                Math.toRadians(0),
+                                fastVel,
+                                fastAccel
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-20, -55),
-                                Math.toRadians(90)
+                                new Vector2d(-25, -45),
+                                Math.toRadians(0),
+                                fastVel,
+                                fastAccel
                         )
                         .build();
 

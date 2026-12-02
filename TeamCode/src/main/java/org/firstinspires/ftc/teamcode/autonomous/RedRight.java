@@ -205,11 +205,15 @@ public class RedRight extends LinearOpMode {
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-30, -40),
-                                Math.toRadians(90)
+                                Math.toRadians(90),
+                                fastVel,
+                                fastAccel
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-25, -51),
-                                Math.toRadians(90)
+                                Math.toRadians(90),
+                                fastVel,
+                                fastAccel
                         )
                         .build();
 
@@ -221,11 +225,15 @@ public class RedRight extends LinearOpMode {
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-30, -40),
-                                Math.toRadians(90)
+                                Math.toRadians(90),
+                                fastVel,
+                                fastAccel
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-25, -55),
-                                Math.toRadians(90)
+                                Math.toRadians(90),
+                                fastVel,
+                                fastAccel
                         )
                         .build();
 
