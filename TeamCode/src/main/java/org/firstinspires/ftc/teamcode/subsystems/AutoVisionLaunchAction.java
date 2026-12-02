@@ -67,7 +67,8 @@ public class AutoVisionLaunchAction implements Action {
                 }
             }
 
-            // 3. Apply angle & hypotenuse velocity compensation
+            // 3. Apply angle & hypotenuse velocity compensation (COMMENTED OUT)
+            /*
             double angleDegrees = TurretAimController.getHorizontalAngleDegrees(freshFrame, redAlliance);
             if (Math.abs(angleDegrees) < 0.5 && actuators != null && actuators.turretServo != null) {
                 double servoAngle = TurretAimController.getAngleFromServoPosition(actuators.turretServo.getPosition());
@@ -76,6 +77,8 @@ public class AutoVisionLaunchAction implements Action {
                 }
             }
             double finalVelocity = TurretAimController.compensateLaunchVelocity(selectedVelocity, angleDegrees) + AUTO_LAUNCH_SPEED_TRIM;
+            */
+            double finalVelocity = selectedVelocity + AUTO_LAUNCH_SPEED_TRIM;
 
             launcher.setFlywheelVelocity(finalVelocity);
 

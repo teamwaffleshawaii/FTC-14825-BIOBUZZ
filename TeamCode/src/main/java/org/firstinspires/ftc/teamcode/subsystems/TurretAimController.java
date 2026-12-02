@@ -27,15 +27,15 @@ public class TurretAimController {
     public static double TX_CENTER_OFFSET_DEGREES = -1.0; //adjust this as needed
 
     // Angle and Hypotenuse velocity compensation parameters
-    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = true;
+    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = false;
     public static double HYPOTENUSE_SCALE = 0.58; // factor for 1/cos(theta) hypotenuse distance scaling (tuned down slightly to eliminate overshooting)
     public static double ANGLE_VELOCITY_PER_DEGREE = 0.6; // extra speed boost per degree off-center (ticks/sec)
     public static double MAX_ANGLE_VELOCITY_BOOST = 45.0; // cap on velocity boost from angled shots (ticks/sec)
 
     // Moving-shot turret lead parameters (Dashboard tunable)
     public static boolean TURRET_MOVING_LEAD_ENABLED = true;
-    public static double TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS = 5.5; // degrees turret lead per m/s cross-field velocity
-    public static double MAX_TURRET_LEAD_DEGREES = 15.0; // cap on lead angle correction (degrees)
+    public static double TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS = 8.5; // degrees turret lead per m/s cross-field velocity (tuned for latency)
+    public static double MAX_TURRET_LEAD_DEGREES = 20.0; // cap on lead angle correction (degrees)
 
     // Calibrated relative TX offsets for four adjacent tags; reused across RED and BLUE tag groups.
     public static double[] TAG_TX_OFFSETS = {-7.04, -3.02, 2.96, 7.02};
@@ -161,6 +161,8 @@ public class TurretAimController {
         double absAngleDeg = Math.abs(txDegrees);
         if (absAngleDeg < 0.5) return baseVelocity; // negligible angle
 
+        // HYPOTENUSE & ANGULAR VELOCITY COMPENSATION COMMENTED OUT AS REQUESTED
+        /*
         // 1. Hypotenuse distance factor: 1 / cos(angle)
         double angleRad = Math.toRadians(Math.min(60.0, absAngleDeg));
         double cosVal = Math.cos(angleRad);
@@ -178,5 +180,8 @@ public class TurretAimController {
         linearBoost = Math.min(Math.max(0, MAX_ANGLE_VELOCITY_BOOST), linearBoost);
 
         return compensatedVelocity + linearBoost;
+        */
+
+        return baseVelocity;
     }
 }

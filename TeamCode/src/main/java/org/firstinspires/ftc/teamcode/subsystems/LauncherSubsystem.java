@@ -52,10 +52,10 @@ public class LauncherSubsystem {
     private final ElapsedTime kickerTimer = new ElapsedTime();
 
     // Timing values are in SECONDS. Tune cautiously on the actual robot.
-    public double emptyDelay = 0.01; // TeleOp: 10 ms
-    public double emptyDelayAutoOnly = 0.015; // Autonomous: 15 ms
-    public double kickerUpDelay = 0.7;
-    public double kickerResetDelay = 0.3;
+    public double emptyDelay = 0.02; // TeleOp: 20 ms confirmation delay
+    public double emptyDelayAutoOnly = 0.025; // Autonomous: 25 ms confirmation delay
+    public double kickerUpDelay = 0.45; // 450 ms smooth hold up
+    public double kickerResetDelay = 0.20; // 200 ms reset down
     private State state = State.IDLE;
     private boolean detectingEmpty = false;
     // Enabled by default to protect launch accuracy and prevent dry kicking.

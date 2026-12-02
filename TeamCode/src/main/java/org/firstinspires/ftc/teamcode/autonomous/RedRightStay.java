@@ -1,0 +1,317 @@
+package org.firstinspires.ftc.teamcode.autonomous;
+
+import com.acmerobotics.roadrunner.Action;
+import com.acmerobotics.roadrunner.Pose2d;
+import com.acmerobotics.roadrunner.SequentialAction;
+import com.acmerobotics.roadrunner.SleepAction;
+import com.acmerobotics.roadrunner.Vector2d;
+
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
+import org.firstinspires.ftc.teamcode.subsystems.Actuators;
+import org.firstinspires.ftc.teamcode.subsystems.AutoLedAction;
+import org.firstinspires.ftc.teamcode.subsystems.AutoVisionLaunchAction;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LauncherAction;
+import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.Robot;
+import org.firstinspires.ftc.teamcode.subsystems.Sensors;
+
+@Autonomous(name = "Red Right Stay", group = "Auto")
+public class RedRightStay extends LinearOpMode {
+
+    Robot robot;
+    Actuators actuator;
+    Sensors sensor;
+    IntakeSubsystem intakeSubsystem;
+    LauncherSubsystem launcher;
+    ElapsedTime matchTimer = new ElapsedTime();
+
+    @Override
+    public void runOpMode() throws InterruptedException {
+
+        robot = new Robot(hardwareMap);
+
+        actuator = robot.actuator;
+        sensor = robot.sensor;
+        intakeSubsystem = robot.intake;
+        launcher = robot.launcher;
+
+        // STARTING POSE (Red Right alliance side)
+        Pose2d startPose = new Pose2d(
+                60, -11.5, Math.toRadians(180)
+        );
+
+        MecanumDrive drive = new MecanumDrive(hardwareMap, startPose);
+
+        // FIRST LAUNCH POSITION (Move forward to launch position)
+        Action launchPositionRight =
+                drive.actionBuilder(startPose)
+                        .strafeToLinearHeading(
+                                new Vector2d(47, -11.5),
+                                Math.toRadians(180)
+                        )
+                        .build();
+
+        // 1. GARDEN (GROUND PICKUP) - Starts from initial launch position
+        Action pickupGroundPosition =
+                drive.actionBuilder(
+                                new Pose2d(47, -11.5, Math.toRadians(180))
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(50, -51),
+                                Math.toRadians(0)
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(60, -54),
+                                Math.toRadians(0)
+                        )
+                        .build();
+
+        // 2. RETURN TO RED LAUNCH POSITION FROM GARDEN
+        Action returnFromGardenToLaunch =
+                drive.actionBuilder(
+                                new Pose2d(60, -54, Math.toRadians(0))
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(52, -51),
+                                Math.toRadians(0)
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(49, -31),
+                                Math.toRadians(180)
+                        )
+                        .build();
+
+        // 3. RED FLOWER PICKUP
+        Action flowerPosition =
+                drive.actionBuilder(
+                                new Pose2d(49, -31, Math.toRadians(180))
+                        )
+                        .splineTo(
+                                new Vector2d(28, -42),
+                                Math.toRadians(270)
+                        )
+                        .strafeTo(new Vector2d(23, -55))
+                        .build();
+
+        // 4. RETURN TO RED LAUNCH POSITION FROM FLOWER
+        Action returnFromFlowerToLaunch =
+                drive.actionBuilder(
+                                new Pose2d(23, -55, Math.toRadians(270))
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(49, -31),
+                                Math.toRadians(180)
+                        )
+                        .build();
+
+        // 5. RED SIDE PARK PATH (Stays on RED alliance side)
+        Action parkRedSide =
+                drive.actionBuilder(
+                                new Pose2d(49, -31, Math.toRadians(180))
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(20, -33),
+                                Math.toRadians(90)
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(-20, -55),
+                                Math.toRadians(90)
+                        )
+                        .build();
+
+        waitForStart();
+        matchTimer.reset();
+
+        try {
+
+            if (opModeIsActive() && !isStopRequested()) {
+
+                // STEP 1: MOVE FORWARD TO INITIAL LAUNCH POSITION AND SHOOT PRELOAD
+                launcher.setFlywheelVelocity(
+                        LauncherSubsystem.TARGET_VELOCITY
+                );
+
+                AutoLedAction.runBlocking(
+                        actuator,
+                        launcher,
+                        launchPositionRight
+                );
+
+                if (opModeIsActive() && !isStopRequested()) {
+
+                    AutoLedAction.runBlocking(
+                            actuator,
+                            launcher,
+                            new AutoVisionLaunchAction(
+                                    sensor, launcher, actuator, true
+                            )
+                    );
+
+                    AutoLedAction.runBlocking(
+                            actuator,
+                            launcher,
+                            new LauncherAction(launcher)
+                    );
+                }
+
+                launcher.setFlywheelVelocity(0);
+
+                // STEP 2: PICKUP FROM GARDEN & WAIT FOR TIP
+                if (opModeIsActive() && !isStopRequested()) {
+
+                    intakeSubsystem.intake(1);
+
+                    // Drive to garden, wait for tip (1.2s), then return to launch position
+                    AutoLedAction.runBlocking(
+                            actuator,
+                            launcher,
+                            new SequentialAction(
+                                    pickupGroundPosition,
+                                    new SleepAction(1.2),
+                                    returnFromGardenToLaunch
+                            )
+                    );
+
+                    intakeSubsystem.stopIntake();
+
+                    intakeSubsystem.startStepUpReversePulse();
+
+                    AutoLedAction.runBlocking(
+                            actuator,
+                            launcher,
+                            packet -> {
+                                intakeSubsystem.update();
+                                return intakeSubsystem.isStepUpReverseActive();
+                            }
+                    );
+
+                    intakeSubsystem.stopFeeding();
+                }
+
+                // STEP 3: WAIT FOR APRILTAG (GARDEN TIP CONFIRMATION) THEN LAUNCH
+                if (opModeIsActive() && !isStopRequested()) {
+
+                    // Spin up flywheel while checking for AprilTag
+                    launcher.setFlywheelVelocity(
+                            LauncherSubsystem.TARGET_VELOCITY
+                    );
+
+                    // Poll for alliance AprilTag to confirm garden was tipped
+                    boolean tagDetected = sensor.seesAllianceAprilTag(true, 0.1);
+
+                    while (!tagDetected && opModeIsActive() && !isStopRequested() && matchTimer.seconds() < 25.5) {
+                        sleep(50);
+                        tagDetected = sensor.seesAllianceAprilTag(true, 0.1);
+                    }
+
+                    // Once AprilTag is detected (or timeout reached), launch garden balls
+                    if (tagDetected && opModeIsActive() && !isStopRequested()) {
+
+                        AutoLedAction.runBlocking(
+                                actuator,
+                                launcher,
+                                new AutoVisionLaunchAction(
+                                        sensor, launcher, actuator, true
+                                )
+                        );
+
+                        AutoLedAction.runBlocking(
+                                actuator,
+                                launcher,
+                                new LauncherAction(launcher)
+                        );
+                    }
+
+                    launcher.setFlywheelVelocity(0);
+                }
+
+                // STEP 4: CHECK MATCH TIMER (IF >= 26 SECONDS, SKIP FLOWER AND PARK IMMEDIATELY)
+                boolean parkEarly = matchTimer.seconds() >= 26.0;
+
+                if (!parkEarly && opModeIsActive() && !isStopRequested()) {
+
+                    // PICKUP FROM RED FLOWER
+                    intakeSubsystem.rampDown();
+                    intakeSubsystem.intake(1);
+
+                    AutoLedAction.runBlocking(
+                            actuator,
+                            launcher,
+                            new SequentialAction(
+                                    flowerPosition,
+                                    new SleepAction(1.2),
+                                    returnFromFlowerToLaunch
+                            )
+                    );
+
+                    intakeSubsystem.rampUp();
+                    intakeSubsystem.stopIntake();
+
+                    intakeSubsystem.startStepUpReversePulse();
+
+                    AutoLedAction.runBlocking(
+                            actuator,
+                            launcher,
+                            packet -> {
+                                intakeSubsystem.update();
+                                return intakeSubsystem.isStepUpReverseActive();
+                            }
+                    );
+
+                    intakeSubsystem.stopFeeding();
+
+                    // LAUNCH FLOWER BALLS
+                    if (opModeIsActive() && !isStopRequested()) {
+
+                        launcher.setFlywheelVelocity(
+                                LauncherSubsystem.TARGET_VELOCITY
+                        );
+
+                        AutoLedAction.runBlocking(
+                                actuator,
+                                launcher,
+                                new AutoVisionLaunchAction(
+                                        sensor, launcher, actuator, true
+                                )
+                        );
+
+                        AutoLedAction.runBlocking(
+                                actuator,
+                                launcher,
+                                new LauncherAction(launcher)
+                        );
+
+                        launcher.setFlywheelVelocity(0);
+                    }
+                }
+
+                // STEP 5: PARK ON RED SIDE (Runs regardless of early timer or flower completion)
+                if (opModeIsActive() && !isStopRequested()) {
+
+                    launcher.setFlywheelVelocity(0);
+
+                    AutoLedAction.runBlocking(
+                            actuator,
+                            launcher,
+                            parkRedSide
+                    );
+                }
+            }
+
+        } finally {
+
+            launcher.setFlywheelVelocity(0);
+
+            intakeSubsystem.rampUp();
+
+            robot.shutdown();
+
+            sleep(1000);
+        }
+    }
+}

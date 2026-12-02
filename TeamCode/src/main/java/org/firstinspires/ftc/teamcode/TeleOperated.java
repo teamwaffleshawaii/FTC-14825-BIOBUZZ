@@ -52,9 +52,9 @@ public class TeleOperated extends LinearOpMode {
     private boolean flywheelReadyRumbled = false;
     // Moving-shot compensation is Dashboard-tunable.
     public static boolean MOVING_SHOT_COMPENSATION_ENABLED = true;
-    public static double MOVING_SHOT_GAIN_TICKS_PER_MPS = 20.0;
-    public static double MAX_MOVING_SHOT_ADJUSTMENT_TICKS = 50.0;
-    public static double MOVING_SHOT_SMOOTHING = 0.25;
+    public static double MOVING_SHOT_GAIN_TICKS_PER_MPS = 35.0;
+    public static double MAX_MOVING_SHOT_ADJUSTMENT_TICKS = 75.0;
+    public static double MOVING_SHOT_SMOOTHING = 0.35;
     private double filteredMovingShotAdjustment = 0.0;
     private double measuredTowardGoalVelocityMps = 0.0;
 
