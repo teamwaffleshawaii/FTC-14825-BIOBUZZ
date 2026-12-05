@@ -99,7 +99,7 @@ public class BlueOffset extends LinearOpMode {
                                 fastAccel
                         )
                         .splineToConstantHeading(
-                                new Vector2d(46, 21),
+                                new Vector2d(55, 10),
                                 Math.toRadians(187),
                                 fastVel,
                                 fastAccel
@@ -109,7 +109,7 @@ public class BlueOffset extends LinearOpMode {
         // 4. Approach the opposite-side flower.
         Action secondFlowerApproach =
                 drive.actionBuilder(
-                                new Pose2d(46, 21, Math.toRadians(200))
+                                new Pose2d(55, 10, Math.toRadians(200))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(45, 10),
@@ -130,19 +130,19 @@ public class BlueOffset extends LinearOpMode {
                                 new Pose2d(40, 30, Math.toRadians(0))
                         )
                         .strafeToConstantHeading(
-                                new Vector2d(50, 36)
+                                new Vector2d(46, 24)
                         )
                         .strafeTo(
-                                new Vector2d(65, 20)
+                                new Vector2d(67, 24)
                         )
                         .build();
 
         Action secondFlowerMoveBack =
                 drive.actionBuilder(
-                                new Pose2d(65, 20, Math.toRadians(0))
+                                new Pose2d(67, 27, Math.toRadians(0))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(40, 36),
+                                new Vector2d(40, 30),
                                 Math.toRadians(0)
                         )
                         .build();
@@ -168,11 +168,11 @@ public class BlueOffset extends LinearOpMode {
                                 new Pose2d(55, 25, Math.toRadians(197))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(30, 40),
+                                new Vector2d(50, 40),
                                 Math.toRadians(270)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(25, 58),
+                                new Vector2d(47, 50),
                                 Math.toRadians(270)
                         )
                         .build();

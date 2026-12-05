@@ -99,8 +99,8 @@ public class RedOffset extends LinearOpMode {
                                 fastAccel
                         )
                         .splineToConstantHeading(
-                                new Vector2d(-40, -25),
-                                Math.toRadians(18),
+                                new Vector2d(-55, -10),
+                                Math.toRadians(7),
                                 fastVel,
                                 fastAccel
                         )
@@ -109,7 +109,7 @@ public class RedOffset extends LinearOpMode {
         // 4. Approach the opposite-side flower.
         Action secondFlowerApproach =
                 drive.actionBuilder(
-                                new Pose2d(-40, -25, Math.toRadians(17))
+                                new Pose2d(-55, -10, Math.toRadians(20))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-45, -10),
@@ -118,7 +118,7 @@ public class RedOffset extends LinearOpMode {
                                 fastAccel
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-40, -45),
+                                new Vector2d(-40, -30),
                                 Math.toRadians(180),
                                 fastVel,
                                 fastAccel
@@ -127,22 +127,22 @@ public class RedOffset extends LinearOpMode {
 
         Action secondFlowerPosition =
                 drive.actionBuilder(
-                                new Pose2d(-40, -45, Math.toRadians(180))
+                                new Pose2d(-40, -30, Math.toRadians(180))
                         )
                         .strafeToConstantHeading(
-                                new Vector2d(-50, -22)
+                                new Vector2d(-46, -24)
                         )
                         .strafeTo(
-                                new Vector2d(-65, -31)
+                                new Vector2d(-67, -24)
                         )
                         .build();
 
         Action secondFlowerMoveBack =
                 drive.actionBuilder(
-                                new Pose2d(-65, -31, Math.toRadians(180))
+                                new Pose2d(-67, -27, Math.toRadians(180))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-40, -32),
+                                new Vector2d(-40, -30),
                                 Math.toRadians(180)
                         )
                         .build();
@@ -150,7 +150,7 @@ public class RedOffset extends LinearOpMode {
         // 5. Return to the opposite-side launch position.
         Action returnToOppositeLaunch =
                 drive.actionBuilder(
-                                new Pose2d(-40, -32, Math.toRadians(180))
+                                new Pose2d(-40, -36, Math.toRadians(180))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-45, -10),
@@ -168,11 +168,11 @@ public class RedOffset extends LinearOpMode {
                                 new Pose2d(-55, -25, Math.toRadians(17))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-30, -40),
+                                new Vector2d(-50, -40),
                                 Math.toRadians(90)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-25, -55),
+                                new Vector2d(-47, -50),
                                 Math.toRadians(90)
                         )
                         .build();
