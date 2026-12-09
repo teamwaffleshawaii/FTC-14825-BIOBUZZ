@@ -20,6 +20,7 @@ import java.util.Arrays;
 import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Actuators;
 import org.firstinspires.ftc.teamcode.subsystems.AutoLedAction;
+import org.firstinspires.ftc.teamcode.subsystems.AutoMatchTimer;
 import org.firstinspires.ftc.teamcode.subsystems.AutoVisionLaunchAction;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherAction;
@@ -144,6 +145,7 @@ public class BlueRightStay extends LinearOpMode {
                         .build();
 
         waitForStart();
+        AutoMatchTimer.start(parkBlueSide);
         matchTimer.reset();
 
         try {

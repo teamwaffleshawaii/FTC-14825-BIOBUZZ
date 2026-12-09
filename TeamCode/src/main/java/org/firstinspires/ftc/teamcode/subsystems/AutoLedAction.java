@@ -12,8 +12,16 @@ public final class AutoLedAction {
     private AutoLedAction() {}
 
     public static void runBlocking(Actuators actuator, LauncherSubsystem launcher, Action action) {
+        if (AutoMatchTimer.parkIfDue(launcher)) {
+            return;
+        }
+
         ElapsedTime ledTimer = new ElapsedTime();
         Actions.runBlocking(packet -> {
+            if (AutoMatchTimer.parkIfDue(launcher)) {
+                return false;
+            }
+
             boolean running = action.run(packet);
             double target = launcher.getCommandedFlywheelVelocity();
             boolean ready = actuator.isLaunchReady(target);

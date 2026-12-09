@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Actuators;
 import org.firstinspires.ftc.teamcode.subsystems.AutoLedAction;
+import org.firstinspires.ftc.teamcode.subsystems.AutoMatchTimer;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
@@ -51,6 +52,7 @@ public class ParkOnly extends LinearOpMode {
                 .build();
 
         waitForStart();
+        AutoMatchTimer.start(park);
 
         try {
             // Only drive when PLAY is active; no shots or intake actions.

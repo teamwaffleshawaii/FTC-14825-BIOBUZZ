@@ -18,6 +18,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Actuators;
 import org.firstinspires.ftc.teamcode.subsystems.AutoLedAction;
+import org.firstinspires.ftc.teamcode.subsystems.AutoMatchTimer;
 import org.firstinspires.ftc.teamcode.subsystems.AutoVisionLaunchAction;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
@@ -170,12 +171,12 @@ public class RedRight extends LinearOpMode {
                                 new Vector2d(-38, -30),
                                 Math.toRadians(180)
                         )
-                        .strafeTo(new Vector2d(-66, -10))
+                        .strafeTo(new Vector2d(-66, -20))
                         .build();
 
         Action moveBackLeft =
                 drive.actionBuilder(
-                                new Pose2d(-66, -10, Math.toRadians(180))
+                                new Pose2d(-66, -20, Math.toRadians(180))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-40, -30),
@@ -238,6 +239,7 @@ public class RedRight extends LinearOpMode {
                         .build();
 
         waitForStart();
+        AutoMatchTimer.start(park);
 
         try {
 

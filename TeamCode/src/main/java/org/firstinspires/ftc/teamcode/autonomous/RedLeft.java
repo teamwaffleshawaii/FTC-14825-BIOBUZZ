@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Actuators;
 import org.firstinspires.ftc.teamcode.subsystems.AutoLedAction;
+import org.firstinspires.ftc.teamcode.subsystems.AutoMatchTimer;
 import org.firstinspires.ftc.teamcode.subsystems.AutoVisionLaunchAction;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherAction;
@@ -129,6 +130,7 @@ public class RedLeft extends LinearOpMode {
                         .build();
 
         waitForStart();
+        AutoMatchTimer.start(park);
 
         try {
 

@@ -18,6 +18,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import org.firstinspires.ftc.teamcode.odometry.MecanumDrive;
 import org.firstinspires.ftc.teamcode.subsystems.Actuators;
 import org.firstinspires.ftc.teamcode.subsystems.AutoLedAction;
+import org.firstinspires.ftc.teamcode.subsystems.AutoMatchTimer;
 import org.firstinspires.ftc.teamcode.subsystems.AutoVisionLaunchAction;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.LauncherAction;
@@ -67,7 +68,7 @@ public class RedOffset extends LinearOpMode {
         Action driveToLaunchPosition =
                 drive.actionBuilder(startPose)
                         .strafeToLinearHeading(
-                                new Vector2d(48, -36),
+                                new Vector2d(48, -42),
                                 Math.toRadians(150)
                         )
                         .build();
@@ -178,6 +179,7 @@ public class RedOffset extends LinearOpMode {
                         .build();
 
         waitForStart();
+        AutoMatchTimer.start(park);
 
         try {
 
