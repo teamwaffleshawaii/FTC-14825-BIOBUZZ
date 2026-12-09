@@ -184,6 +184,7 @@ public class LauncherSubsystem {
     public boolean isComplete() { return completed; }
     public State getState() { return state; }
     public double getLastDistanceCm() { return lastDistanceCm; }
+    public boolean hasSeenBallThisVolley() { return sawBallThisVolley; }
     public boolean isDetectingEmpty() { return detectingEmpty; }
     public double getEmptyDuration() {
         return detectingEmpty ? distanceTimer.seconds() : 0.0;
