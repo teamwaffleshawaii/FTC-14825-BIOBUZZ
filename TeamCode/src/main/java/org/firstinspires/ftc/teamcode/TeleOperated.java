@@ -367,9 +367,9 @@ public class TeleOperated extends LinearOpMode {
         // Reissue the commanded speed while enabled so Dashboard changes
         // take effect immediately; Y still stops the motor as before.
         if (flywheelEnabled) {
-            actuator.launchMotor(targetVelocity);
+            launcher.setFlywheelVelocity(targetVelocity);
         } else if (gamepad2.y) {
-            actuator.launchMotor(0);
+            launcher.setFlywheelVelocity(0);
         }
 
         //Update actual velocity every loop
@@ -416,6 +416,12 @@ public class TeleOperated extends LinearOpMode {
         // Read the sensor every TeleOp loop, even when the launcher is idle.
         // This is telemetry-only; the launcher state machine still controls the kicker.
         telemetry.addData("kickerDistance", sensor.getDistance(DistanceUnit.CM));
+        telemetry.addData("Launcher State", launcher.getState());
+        telemetry.addData("Kicker Flywheel Ready", launcher.isFlywheelReady());
+        telemetry.addData("Kicker Commanded Velocity", launcher.getCommandedFlywheelVelocity());
+        telemetry.addData("Ball Detected This Volley", launcher.hasSeenBallThisVolley());
+        telemetry.addData("Empty Detected", launcher.isDetectingEmpty());
+        telemetry.addData("Empty Duration (s)", launcher.getEmptyDuration());
     }
 
     /** Let experimental child OpModes reuse the already-validated camera frame. */
