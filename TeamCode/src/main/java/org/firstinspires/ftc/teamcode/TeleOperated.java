@@ -76,6 +76,8 @@ public class TeleOperated extends LinearOpMode {
     public static double MOVING_SHOT_GAIN_TICKS_PER_MPS = 35.0;
     public static double MAX_MOVING_SHOT_ADJUSTMENT_TICKS = 75.0;
     public static double MOVING_SHOT_SMOOTHING = 0.35;
+    // Higher value releases a prior movement adjustment faster when stopping or reversing.
+    public static double MOVING_SHOT_RELEASE_SMOOTHING = 0.85;
     private double filteredMovingShotAdjustment = 0.0;
     private double measuredTowardGoalVelocityMps = 0.0;
 
@@ -345,8 +347,13 @@ public class TeleOperated extends LinearOpMode {
                 desiredAdjustment = Math.max(-limit, Math.min(limit, desiredAdjustment));
             }
 
-            // Exponential smoothing (alpha clamped between 0.01 and 1.0)
-            double alpha = Math.max(0.01, Math.min(1.0, MOVING_SHOT_SMOOTHING));
+            // Keep changes smooth while accelerating, but remove stale compensation
+            // quickly when the robot slows, stops, or reverses direction.
+            boolean releasingAdjustment = Math.abs(desiredAdjustment) < Math.abs(filteredMovingShotAdjustment)
+                    || desiredAdjustment * filteredMovingShotAdjustment < 0.0;
+            double smoothing = releasingAdjustment
+                    ? MOVING_SHOT_RELEASE_SMOOTHING : MOVING_SHOT_SMOOTHING;
+            double alpha = Math.max(0.01, Math.min(1.0, smoothing));
             filteredMovingShotAdjustment += alpha
                     * (desiredAdjustment - filteredMovingShotAdjustment);
         }

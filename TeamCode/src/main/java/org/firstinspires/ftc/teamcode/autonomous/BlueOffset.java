@@ -151,7 +151,7 @@ public class BlueOffset extends LinearOpMode {
         // 5. Return to the opposite-side launch position.
         Action returnToOppositeLaunch =
                 drive.actionBuilder(
-                                new Pose2d(40, 36, Math.toRadians(0))
+                                new Pose2d(40, 30, Math.toRadians(0))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(45, 10),
