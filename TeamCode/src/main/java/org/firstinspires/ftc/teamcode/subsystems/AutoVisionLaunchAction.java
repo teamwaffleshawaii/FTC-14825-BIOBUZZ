@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
@@ -14,6 +15,7 @@ public class AutoVisionLaunchAction implements Action {
     public static double SAMPLE_SECONDS = 0.5;
     public static double SETTLE_SECONDS = 0.5;
     public static double AUTO_LAUNCH_SPEED_TRIM = -15.0; // Trim flywheel target speed in auto to prevent overshooting (ticks/sec)
+    public static boolean REQUIRE_ALLIANCE_TAG_BEFORE_LAUNCH = true;
 
     private final Sensors sensors;
     private final LauncherSubsystem launcher;
@@ -23,6 +25,7 @@ public class AutoVisionLaunchAction implements Action {
     private final ElapsedTime timer = new ElapsedTime();
     private boolean started = false;
     private boolean locked = false;
+    private boolean hasAllianceTag = false;
     private double selectedVelocity = LauncherSubsystem.TARGET_VELOCITY;
     private Double lockedTurretPosition = null;
 
@@ -49,6 +52,19 @@ public class AutoVisionLaunchAction implements Action {
         double sampleSeconds = Math.max(0, SAMPLE_SECONDS);
         if (!locked) {
             LLResult freshFrame = sensors.getFreshAprilTagResult();
+            boolean allianceTagVisible = seesAllianceTag(freshFrame);
+
+            // Do not let the following LauncherAction feed balls until this
+            // alliance's target has been seen at least once.
+            if (REQUIRE_ALLIANCE_TAG_BEFORE_LAUNCH && !hasAllianceTag && !allianceTagVisible) {
+                launcher.setFlywheelVelocity(LauncherSubsystem.TARGET_VELOCITY + AUTO_LAUNCH_SPEED_TRIM);
+                packet.put("Auto Vision", "Waiting for alliance AprilTag");
+                return true;
+            }
+            if (!hasAllianceTag && allianceTagVisible) {
+                hasAllianceTag = true;
+                timer.reset();
+            }
 
             // 1. Velocity Control
             if (AprilTagVelocityController.ENABLED) {
@@ -95,5 +111,13 @@ public class AutoVisionLaunchAction implements Action {
         packet.put("Auto Flywheel Actual (ticks/s)", launcher.getActualFlywheelVelocity());
 
         return !locked || timer.seconds() < Math.max(0, SETTLE_SECONDS);
+    }
+
+    private boolean seesAllianceTag(LLResult frame) {
+        if (frame == null || frame.getFiducialResults() == null) return false;
+        for (LLResultTypes.FiducialResult tag : frame.getFiducialResults()) {
+            if (estimator.acceptsTag(tag.getFiducialId())) return true;
+        }
+        return false;
     }
 }

@@ -168,10 +168,10 @@ public class RedRight extends LinearOpMode {
                                 new Pose2d(-45, -25, Math.toRadians(17))
                         )
                         .splineTo(
-                                new Vector2d(-38, -30),
+                                new Vector2d(-38, -27),
                                 Math.toRadians(180)
                         )
-                        .strafeTo(new Vector2d(-66, -20))
+                        .strafeTo(new Vector2d(-66, -23))
                         .build();
 
         Action moveBackLeft =
@@ -190,11 +190,11 @@ public class RedRight extends LinearOpMode {
                                 new Pose2d(-40, -30, Math.toRadians(180))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-45, -15),
+                                new Vector2d(-48, -15),
                                 Math.toRadians(-1)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-45, -25),
+                                new Vector2d(-54, -25),
                                 Math.toRadians(17)
                         )
                         .build();
@@ -202,7 +202,7 @@ public class RedRight extends LinearOpMode {
         // NORMAL PARK PATH
         Action park =
                 drive.actionBuilder(
-                                new Pose2d(-45, -25, Math.toRadians(17))
+                                new Pose2d(-54, -25, Math.toRadians(17))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(-30, -40),

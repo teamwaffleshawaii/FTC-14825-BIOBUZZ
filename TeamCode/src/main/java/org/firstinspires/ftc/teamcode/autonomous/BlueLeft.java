@@ -57,21 +57,28 @@ public class BlueLeft extends LinearOpMode {
                 .strafeToLinearHeading(
                         new Vector2d(47, 11.5), Math.toRadians(180))
                 .strafeToLinearHeading(
-                        new Vector2d(46, 32), Math.toRadians(200))
+                        new Vector2d(49, 32), Math.toRadians(200))
                 .build();
 
         // Collection path.
         Action flowerPosition = drive.actionBuilder(
-                        new Pose2d(46, 32, Math.toRadians(200)))
+                        new Pose2d(49, 32, Math.toRadians(200)))
                 .splineTo(
                         new Vector2d(38, 33), Math.toRadians(0))
                 .strafeTo(
-                        new Vector2d(58, 30))
+                        new Vector2d(58, 32))
+                .build();
+
+        // Back out and re-enter the flower once before the normal return.
+        Action flowerReapproach = drive.actionBuilder(
+                        new Pose2d(58, 32, Math.toRadians(0)))
+                .strafeTo(new Vector2d(52, 32))
+                .strafeTo(new Vector2d(58, 32))
                 .build();
 
         // Move backward out of the collection area.
         Action moveBack = drive.actionBuilder(
-                        new Pose2d(58, 30, Math.toRadians(0)))
+                        new Pose2d(58, 32, Math.toRadians(0)))
                 .strafeToLinearHeading(
                         new Vector2d(40, 33), Math.toRadians(0))
                 .build();
@@ -94,31 +101,38 @@ public class BlueLeft extends LinearOpMode {
 
         // Emergency parking path if no AprilTag is detected.
         // This path starts at the robot's actual starting pose.
-        Action parkFromStart = drive.actionBuilder(
+        Action moveForwardPark = drive.actionBuilder(
                         new Pose2d(60, 11.5, Math.toRadians(180)))
+                .strafeToLinearHeading(
+                        new Vector2d(40, 9), Math.toRadians(270))
+                .build();
+        Action parkFromStart = drive.actionBuilder(
+                        new Pose2d(40, 9, Math.toRadians(270)))
                 .strafeToLinearHeading(
                         new Vector2d(50, 60), Math.toRadians(270))
                 .build();
 
+        Action deadlinePark = new SequentialAction(
+                moveForwardPark,
+                new SleepAction(1.2),
+                parkFromStart
+        );
+
         waitForStart();
-        AutoMatchTimer.start(park);
+        AutoMatchTimer.start(deadlinePark);
 
         try {
             if (opModeIsActive() && !isStopRequested()) {
 
                 // ==========================================
-                // WAIT UP TO 11 SECONDS FOR BLUE APRILTAG
+                // WAIT UP TO 25 SECONDS FOR BLUE APRILTAG
                 // ==========================================
 
-                final double TAG_WAIT_SECONDS = 11.0;
+                final double TAG_WAIT_SECONDS = 25.0;
 
                 boolean aprilTagDetected = false;
 
                 long tagWaitStartTime = System.nanoTime();
-
-                telemetry.addLine("WAITING FOR BLUE ALLIANCE APRILTAG");
-                telemetry.addData("Time limit", "%.0f seconds", TAG_WAIT_SECONDS);
-                telemetry.update();
 
                 while (opModeIsActive()
                         && !isStopRequested()
@@ -128,20 +142,6 @@ public class BlueLeft extends LinearOpMode {
 
                     // Check for a Blue Alliance AprilTag.
                     aprilTagDetected = sensor.seesAllianceAprilTag(false, 0.5);
-
-                    double elapsedSeconds =
-                            (System.nanoTime() - tagWaitStartTime)
-                                    / 1_000_000_000.0;
-
-                    double remainingSeconds =
-                            TAG_WAIT_SECONDS - elapsedSeconds;
-
-                    telemetry.clearAll();
-                    telemetry.addLine("WAITING FOR BLUE ALLIANCE APRILTAG");
-                    telemetry.addData("Tag detected", aprilTagDetected);
-                    telemetry.addData("Time remaining", "%.1f seconds",
-                            Math.max(0, remainingSeconds));
-                    telemetry.update();
 
                     idle();
                 }
@@ -157,11 +157,7 @@ public class BlueLeft extends LinearOpMode {
 
                 if (!aprilTagDetected) {
 
-                    telemetry.clearAll();
-                    telemetry.addLine("NO APRILTAG DETECTED");
-                    telemetry.addLine("11 SECOND TIMEOUT");
-                    telemetry.addLine("SKIPPING NORMAL AUTONOMOUS");
-                    telemetry.addLine("RUNNING PARKING PATH");
+                    telemetry.addLine("No AprilTag; parking");
                     telemetry.update();
 
                     // Make sure the flywheel and intake are stopped.
@@ -173,8 +169,10 @@ public class BlueLeft extends LinearOpMode {
                         AutoLedAction.runBlocking(
                                 actuator,
                                 launcher,
-                                new SequentialAction(parkFromStart)
+                                deadlinePark
                         );
+
+
                     }
 
                 } else {
@@ -182,11 +180,6 @@ public class BlueLeft extends LinearOpMode {
                     // ==========================================
                     // APRILTAG FOUND: RUN NORMAL AUTONOMOUS
                     // ==========================================
-
-                    telemetry.clearAll();
-                    telemetry.addLine("BLUE APRILTAG DETECTED!");
-                    telemetry.addLine("STARTING NORMAL AUTONOMOUS");
-                    telemetry.update();
 
                     // Wait one second before beginning the paths.
                     AutoLedAction.runBlocking(
@@ -240,6 +233,8 @@ public class BlueLeft extends LinearOpMode {
                                 launcher,
                                 new SequentialAction(
                                         flowerPosition,
+                                        new SleepAction(0.35),
+                                        flowerReapproach,
                                         new SleepAction(2),
                                         moveBack
                                 )

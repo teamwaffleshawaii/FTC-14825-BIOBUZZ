@@ -28,8 +28,8 @@ import org.firstinspires.ftc.teamcode.subsystems.LauncherSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.Robot;
 import org.firstinspires.ftc.teamcode.subsystems.Sensors;
 
-@Autonomous(name = "Red Right Stay", group = "Auto")
-public class RedRightStay extends LinearOpMode {
+@Autonomous(name = "Blue Right 3 tip", group = "Auto")
+public class BlueRight3Tip extends LinearOpMode {
 
     Robot robot;
     Actuators actuator;
@@ -48,9 +48,8 @@ public class RedRightStay extends LinearOpMode {
         intakeSubsystem = robot.intake;
         launcher = robot.launcher;
 
-        // STARTING POSE (Red Right alliance side)
-        Pose2d startPose = new Pose2d(
-                60, -11.5, Math.toRadians(180)
+        // STARTING POSE (Blue Right alliance side)
+        Pose2d startPose = new Pose2d(-60, 11.5, Math.toRadians(0)
         );
 
         MecanumDrive drive = new MecanumDrive(hardwareMap, startPose);
@@ -59,61 +58,73 @@ public class RedRightStay extends LinearOpMode {
         Action launchPositionRight =
                 drive.actionBuilder(startPose)
                         .strafeToLinearHeading(
-                                new Vector2d(50, -11.5),
+                                new Vector2d(-50, 11.5),
+                                Math.toRadians(0)
+                        )
+                        .build();
+
+        // 1. GARDEN (GROUND PICKUP) - Starts from the initial launch position.
+        Action pickupGroundPosition =
+                drive.actionBuilder(
+                                new Pose2d(-50, 11.5, Math.toRadians(0))
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(-50, 51),
+                                Math.toRadians(180)
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(-63, 54),
                                 Math.toRadians(180)
                         )
                         .build();
 
-        // 1. GARDEN (GROUND PICKUP) - Starts from initial launch position
-        Action pickupGroundPosition =
-                drive.actionBuilder(
-                                new Pose2d(50, -11.5, Math.toRadians(180))
-                        )
-                        .strafeToLinearHeading(
-                                new Vector2d(50, -51),
-                                Math.toRadians(0)
-                        )
-                        .strafeToLinearHeading(
-                                new Vector2d(63, -54),
-                                Math.toRadians(0)
-                        )
-                        .build();
-
-        // 2. RETURN TO RED LAUNCH POSITION FROM GARDEN
+        // 2. RETURN TO BLUE LAUNCH POSITION FROM GARDEN
         Action returnFromGardenToLaunch =
                 drive.actionBuilder(
-                                new Pose2d(63, -54, Math.toRadians(0))
+                                new Pose2d(-63, 54, Math.toRadians(180))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(52, -51),
-                                Math.toRadians(0)
+                                new Vector2d(-52, 51),
+                                Math.toRadians(180)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(49, -31),
-                                Math.toRadians(160)
+                                new Vector2d(-49, 31),
+                                Math.toRadians(340)
                         )
                         .build();
 
-        // 3. RED FLOWER PICKUP
+        // 2. BLUE FLOWER PICKUP - Starts after the ground return.
         Action flowerPosition =
                 drive.actionBuilder(
-                                new Pose2d(49, -31, Math.toRadians(160))
+                                new Pose2d(-49, 31, Math.toRadians(340))
                         )
                         .splineTo(
-                                new Vector2d(28, -42),
-                                Math.toRadians(270)
+                                new Vector2d(-28, 42),
+                                Math.toRadians(90)
                         )
-                        .strafeTo(new Vector2d(23, -58))
+                        .strafeTo(new Vector2d(-25, 58))
                         .build();
 
-        // 4. RETURN TO RED LAUNCH POSITION FROM FLOWER
+        // Back out and re-enter the flower once to improve collection reliability.
+        Action flowerReapproach =
+                drive.actionBuilder(
+                                new Pose2d(-25, 58, Math.toRadians(90))
+                        )
+                        .strafeTo(new Vector2d(-25, 49))
+                        .strafeTo(new Vector2d(-25, 58))
+                        .build();
+
+        // 4. RETURN TO BLUE LAUNCH POSITION FROM FLOWER
         Action returnFromFlowerToLaunch =
                 drive.actionBuilder(
-                                new Pose2d(23, -58, Math.toRadians(270))
+                                new Pose2d(-25, 58, Math.toRadians(90))
+                        ).strafeToLinearHeading(
+                                new Vector2d(-55, 31),
+                                Math.toRadians(335)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(49, -31),
-                                Math.toRadians(155)
+                                new Vector2d(-49, 31),
+                                Math.toRadians(335)
                         )
                         .build();
 
@@ -126,27 +137,27 @@ public class RedRightStay extends LinearOpMode {
         AccelConstraint fastAccel =
                 new ProfileAccelConstraint(-70, 75);
 
-        // 5. RED SIDE PARK PATH (High speed crossing to park)
-        Action parkRedSide =
+        // 5. BLUE SIDE PARK PATH (High speed crossing to park)
+        Action parkBlueSide =
                 drive.actionBuilder(
-                                new Pose2d(49, -31, Math.toRadians(155))
+                                new Pose2d(-49, 31, Math.toRadians(335))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(20, -33),
-                                Math.toRadians(0),
+                                new Vector2d(-20, 40),
+                                Math.toRadians(180),
                                 fastVel,
                                 fastAccel
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-25, -45),
-                                Math.toRadians(0),
+                                new Vector2d(30, 50),
+                                Math.toRadians(180),
                                 fastVel,
                                 fastAccel
                         )
                         .build();
 
         waitForStart();
-        AutoMatchTimer.start(parkRedSide);
+        AutoMatchTimer.start(parkBlueSide);
         matchTimer.reset();
 
         try {
@@ -170,7 +181,7 @@ public class RedRightStay extends LinearOpMode {
                             actuator,
                             launcher,
                             new AutoVisionLaunchAction(
-                                    sensor, launcher, actuator, true
+                                    sensor, launcher, actuator, false
                             )
                     );
 
@@ -183,12 +194,11 @@ public class RedRightStay extends LinearOpMode {
 
                 launcher.setFlywheelVelocity(0);
 
-                // STEP 2: PICKUP FROM GARDEN & WAIT FOR TIP
+                // STEP 2: PICKUP FROM THE GROUND FIRST.
                 if (opModeIsActive() && !isStopRequested()) {
 
                     intakeSubsystem.intake(1);
 
-                    // Drive to garden, wait for tip (1.2s), then return to launch position
                     AutoLedAction.runBlocking(
                             actuator,
                             launcher,
@@ -215,7 +225,7 @@ public class RedRightStay extends LinearOpMode {
                     intakeSubsystem.stopFeeding();
                 }
 
-                // STEP 3: WAIT FOR APRILTAG (GARDEN TIP CONFIRMATION) THEN LAUNCH
+                // STEP 3: WAIT FOR A TARGET LOCK, THEN LAUNCH GROUND BALLS
                 if (opModeIsActive() && !isStopRequested()) {
 
                     // Spin up flywheel while checking for AprilTag
@@ -223,22 +233,22 @@ public class RedRightStay extends LinearOpMode {
                             LauncherSubsystem.TARGET_VELOCITY
                     );
 
-                    // Poll for alliance AprilTag to confirm garden was tipped
-                    boolean tagDetected = sensor.seesAllianceAprilTag(true, 0.1);
+                    // Poll for an alliance AprilTag before launching the ground balls
+                    boolean tagDetected = sensor.seesAllianceAprilTag(false, 0.1);
 
                     while (!tagDetected && opModeIsActive() && !isStopRequested() && matchTimer.seconds() < 25.5) {
                         sleep(50);
-                        tagDetected = sensor.seesAllianceAprilTag(true, 0.1);
+                        tagDetected = sensor.seesAllianceAprilTag(false, 0.1);
                     }
 
-                    // Once AprilTag is detected (or timeout reached), launch garden balls
+                    // Once an AprilTag is detected, launch ground balls
                     if (tagDetected && opModeIsActive() && !isStopRequested()) {
 
                         AutoLedAction.runBlocking(
                                 actuator,
                                 launcher,
                                 new AutoVisionLaunchAction(
-                                        sensor, launcher, actuator, true
+                                        sensor, launcher, actuator, false
                                 )
                         );
 
@@ -252,12 +262,12 @@ public class RedRightStay extends LinearOpMode {
                     launcher.setFlywheelVelocity(0);
                 }
 
-                // STEP 4: CHECK MATCH TIMER (IF >= 26 SECONDS, SKIP FLOWER AND PARK IMMEDIATELY)
+                // STEP 4: PICKUP FROM THE FLOWER IF THERE IS TIME.
                 boolean parkEarly = matchTimer.seconds() >= 26.0;
 
                 if (!parkEarly && opModeIsActive() && !isStopRequested()) {
 
-                    // PICKUP FROM RED FLOWER
+                    // PICKUP FROM THE BLUE FLOWER
                     intakeSubsystem.rampDown();
                     intakeSubsystem.intake(1);
 
@@ -266,6 +276,7 @@ public class RedRightStay extends LinearOpMode {
                             launcher,
                             new SequentialAction(
                                     flowerPosition,
+                                    flowerReapproach,
                                     new SleepAction(1.2),
                                     returnFromFlowerToLaunch
                             )
@@ -298,7 +309,7 @@ public class RedRightStay extends LinearOpMode {
                                 actuator,
                                 launcher,
                                 new AutoVisionLaunchAction(
-                                        sensor, launcher, actuator, true
+                                        sensor, launcher, actuator, false
                                 )
                         );
 
@@ -312,7 +323,7 @@ public class RedRightStay extends LinearOpMode {
                     }
                 }
 
-                // STEP 5: PARK ON RED SIDE (Runs regardless of early timer or flower completion)
+                // STEP 5: PARK ON BLUE SIDE (Runs regardless of early timer or flower completion)
                 if (opModeIsActive() && !isStopRequested()) {
 
                     launcher.setFlywheelVelocity(0);
@@ -320,7 +331,7 @@ public class RedRightStay extends LinearOpMode {
                     AutoLedAction.runBlocking(
                             actuator,
                             launcher,
-                            parkRedSide
+                            parkBlueSide
                     );
                 }
             }

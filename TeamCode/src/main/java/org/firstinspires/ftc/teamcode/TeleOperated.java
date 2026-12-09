@@ -7,7 +7,6 @@ import org.firstinspires.ftc.teamcode.odometry.PinpointLocalizer;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.hardware.limelightvision.LLResult;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
@@ -136,7 +135,6 @@ public class TeleOperated extends LinearOpMode {
                 intake();
                 flowerRamp();
                 updateDefenderToggle();
-                telemetry.addData("Defender Position", defender.getPosition());
                 // Read Limelight once per loop for both velocity and telemetry.
                 currentAprilTagFrame = sensor.getFreshAprilTagResult();
                 // Aim the turret using the latest alliance AprilTags and cross-velocity lead.
@@ -227,19 +225,17 @@ public class TeleOperated extends LinearOpMode {
                         : aimRightHive ? "Red right: odometry" : "Red left: odometry");
                 launch();
 
-                // Y is the operator's immediate launcher STOP / RESET command.
-                // Give it priority over right bumper, including when both are held.
-                // Require a NEW bumper press after Y before another volley starts.
+                // Driver 2 right bumper starts a volley; Y stops and resets it.
+                boolean launchRequested = gamepad2.right_bumper;
                 if (gamepad2.y) {
                     launcher.cancel(); // Stop all feeders, lower kicker, return to IDLE.
-                    launchBumperWasPressed = gamepad2.right_bumper;
+                    launchBumperWasPressed = launchRequested;
                 } else {
                     // The feed is not gated on launcherReady; wait for green.
-                    if (gamepad2.right_bumper && !launchBumperWasPressed
-                            && !launcher.isBusy()) {
+                    if (launchRequested && !launchBumperWasPressed && !launcher.isBusy()) {
                         launcher.start();
                     }
-                    launchBumperWasPressed = gamepad2.right_bumper;
+                    launchBumperWasPressed = launchRequested;
                     launcher.update();
                 }
 
@@ -264,7 +260,6 @@ public class TeleOperated extends LinearOpMode {
                 gamepad1.dpad_up,
                 gamepad1.dpad_down
         );
-        telemetry.addData("Heading (Degrees)", drivetrain.getHeadingDegrees());
     }
 
     /** Re-zero the driver's field-centric heading when START is pressed. */
@@ -367,7 +362,7 @@ public class TeleOperated extends LinearOpMode {
             // STOP wins if X and Y are accidentally pressed together.
             flywheelEnabled = false;
             flywheelReadyRumbled = false;
-        } else if (gamepad1.x || gamepad2.x) {
+        } else if (gamepad2.x) {
             if (!flywheelEnabled) flywheelReadyRumbled = false;
             flywheelEnabled = true;
         }
@@ -390,20 +385,9 @@ public class TeleOperated extends LinearOpMode {
             flywheelReadyRumbled = true;
         }
 
-        //Display launcher telemetry
-        double angleDeg = TurretAimController.getHorizontalAngleDegrees(
-                currentAprilTagFrame, isRedAlliance());
-        double tangentialVelForTel = drivetrain.getTangentialVelocityMps(angleDeg);
-        telemetry.addData("Moving Shot Toward Goal (m/s)",
-                String.format(java.util.Locale.US, "%.2f", measuredTowardGoalVelocityMps));
-        telemetry.addData("Moving Shot Cross Goal (m/s)",
-                String.format(java.util.Locale.US, "%.2f", tangentialVelForTel));
-        telemetry.addData("Moving Shot Velocity Adjustment",
-                String.format(java.util.Locale.US, "%.1f ticks/s", filteredMovingShotAdjustment));
-        telemetry.addData("Launcher Target Velocity", targetVelocity);
-        telemetry.addData("Launcher Actual Velocity", currentVelocity);
-        telemetry.addData("Vision Velocity", AprilTagVelocityController.ENABLED
-                && visionVelocity.hasRecentCalibration() ? "Calibrated" : "Baseline / hold");
+        telemetry.addData("Launcher", launcherReady ? "READY" : "SPINNING UP");
+        telemetry.addData("Launcher Target", Math.round(targetVelocity));
+        telemetry.addData("Launcher Actual", Math.round(currentVelocity));
 
         // Ready means measured speed is within the tolerance in Actuators.
         // LED position numbers are device-specific PWM commands, not brightness.
@@ -420,37 +404,14 @@ public class TeleOperated extends LinearOpMode {
     }
     /** Display the current state of the non-blocking four-ball sequence. */
     public void launcherTelemetry() {
-        // Read the sensor every TeleOp loop, even when the launcher is idle.
-        // This is telemetry-only; the launcher state machine still controls the kicker.
-        telemetry.addData("kickerDistance", sensor.getDistance(DistanceUnit.CM));
-        telemetry.addData("Launcher State", launcher.getState());
-        telemetry.addData("Kicker Flywheel Ready", launcher.isFlywheelReady());
-        telemetry.addData("Kicker Commanded Velocity", launcher.getCommandedFlywheelVelocity());
-        telemetry.addData("Ball Detected This Volley", launcher.hasSeenBallThisVolley());
-        telemetry.addData("Empty Detected", launcher.isDetectingEmpty());
-        telemetry.addData("Empty Duration (s)", launcher.getEmptyDuration());
+        telemetry.addData("Kicker Distance (cm)",
+                String.format(java.util.Locale.US, "%.1f", sensor.getDistance(DistanceUnit.CM)));
     }
 
     /** Let experimental child OpModes reuse the already-validated camera frame. */
     protected LLResult getTurretAprilTagFrame() { return currentAprilTagFrame; }
 
-    /** One compact telemetry line for all fresh alliance AprilTags. */
+    /** Hook for alliance TeleOp modes that perform Limelight aiming. */
     public void limelightTelemetry() {
-        LLResult result = currentAprilTagFrame;
-        int tagCount = 0;
-        if (result != null) {
-            for (LLResultTypes.FiducialResult tag : result.getFiducialResults()) {
-                if (!visionVelocity.acceptsTag(tag.getFiducialId())) continue;
-                telemetry.addData("AprilTag " + tag.getFiducialId(),
-                        String.format(java.util.Locale.US,
-                                "TX %.2f  TY %.2f",
-                                tag.getTargetXDegrees(),
-                                tag.getTargetYDegrees()));
-                tagCount++;
-            }
-        }
-        if (tagCount == 0) {
-            telemetry.addLine("No fresh alliance AprilTag");
-        }
     }
 }
