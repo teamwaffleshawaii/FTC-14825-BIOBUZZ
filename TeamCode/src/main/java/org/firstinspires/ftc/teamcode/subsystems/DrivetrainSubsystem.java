@@ -16,6 +16,7 @@ public class DrivetrainSubsystem {
     private final Actuators actuator;
     private final Sensors sensor;
     private double resetAngle = 0;
+    private static final double JOYSTICK_DEADBAND = 0.05;
 
     // goBILDA Yellow Jacket 435 RPM (13.7:1), direct drive to 104 mm wheels.
     // Encoder resolution is 384.5 pulses per output-shaft revolution.
@@ -42,6 +43,14 @@ public class DrivetrainSubsystem {
         this.sensor = sensor;
     }
 
+    // Ignore stick drift and rescale the remaining range to preserve full power.
+    private static double applyDeadband(double value) {
+        double magnitude = Math.min(1.0, Math.abs(value));
+        if (magnitude <= JOYSTICK_DEADBAND) return 0.0;
+        return Math.copySign((magnitude - JOYSTICK_DEADBAND)
+                / (1.0 - JOYSTICK_DEADBAND), value);
+    }
+
     /**
      * Convert joystick commands into four mecanum wheel powers.
      * Field-centric driving rotates joystick directions using robot heading.
@@ -52,9 +61,17 @@ public class DrivetrainSubsystem {
                       boolean dpadRight, boolean dpadLeft,
                       boolean dpadUp, boolean dpadDown) {
         // Keep translation and rotation independent until wheel-power normalization.
-        double pRotate = -rightStickX;
-        double stickX = -leftStickX;
-        double stickY = -leftStickY;
+        double pRotate = -applyDeadband(rightStickX);
+        double stickX = -applyDeadband(leftStickX);
+        double stickY = -applyDeadband(leftStickY);
+
+        // Stop before reading heading when no drive input is requested.
+        if (pRotate == 0.0 && stickX == 0.0 && stickY == 0.0
+                && !dpadRight && !dpadLeft && !dpadUp && !dpadDown) {
+            stop();
+            updateDriveVelocityEstimate();
+            return;
+        }
 
         // Convert degrees to radians for Math.sin/atan2 calculations.
         // Preserve this robot's existing heading-offset convention.
