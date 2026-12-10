@@ -51,10 +51,10 @@ public class DrivetrainSubsystem {
     public void drive(double leftStickX, double leftStickY, double rightStickX,
                       boolean dpadRight, boolean dpadLeft,
                       boolean dpadUp, boolean dpadDown) {
-        // Right stick controls turning. Reduce translation when rotating.
+        // Keep translation and rotation independent until wheel-power normalization.
         double pRotate = -rightStickX;
-        double stickX = -leftStickX * Math.sqrt(Math.pow(1 - Math.abs(pRotate), 2));
-        double stickY = -leftStickY * Math.sqrt(Math.pow(1 - Math.abs(pRotate), 2));
+        double stickX = -leftStickX;
+        double stickY = -leftStickY;
 
         // Convert degrees to radians for Math.sin/atan2 calculations.
         // Preserve this robot's existing heading-offset convention.
@@ -87,10 +87,22 @@ public class DrivetrainSubsystem {
         double pX = Math.hypot(stickX, stickY) * Math.sin(theta + Math.PI / 4);
         double pY = Math.hypot(stickX, stickY) * Math.sin(theta - Math.PI / 4);
 
-        actuator.leftFront(pY - pRotate);
-        actuator.leftBack(pX - pRotate);
-        actuator.rightBack(pY + pRotate);
-        actuator.rightFront(pX + pRotate);
+        // Mix both requests, then scale all wheels equally if any exceeds full power.
+        // This preserves the requested translation/rotation ratio instead of clipping.
+        double lf = pY - pRotate;
+        double lb = pX - pRotate;
+        double rb = pY + pRotate;
+        double rf = pX + pRotate;
+
+        double max = Math.max(1.0,
+                Math.max(Math.abs(lf),
+                Math.max(Math.abs(lb),
+                Math.max(Math.abs(rb), Math.abs(rf)))));
+
+        actuator.leftFront(lf / max);
+        actuator.leftBack(lb / max);
+        actuator.rightBack(rb / max);
+        actuator.rightFront(rf / max);
 
         // Estimate chassis translation from encoder deltas without changing
         // the existing RUN_WITHOUT_ENCODER drivetrain control.
