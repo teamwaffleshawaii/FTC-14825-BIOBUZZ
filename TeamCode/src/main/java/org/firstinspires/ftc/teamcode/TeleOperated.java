@@ -132,6 +132,7 @@ public class TeleOperated extends LinearOpMode {
             while (opModeIsActive()) {
                 drive();
                 resetAngle();
+                telemetry.addData("Robot Heading (deg)", "%.1f", drivetrain.getHeadingDegrees());
                 intake();
                 flowerRamp();
                 updateDefenderToggle();
