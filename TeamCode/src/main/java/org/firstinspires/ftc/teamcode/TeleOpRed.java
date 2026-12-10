@@ -22,6 +22,7 @@ public class TeleOpRed extends TeleOperated {
 
     @Override
     public void limelightTelemetry() {
+        super.limelightTelemetry();
         LLResult frame = getTurretAprilTagFrame();
         double angleDegrees = TurretAimController.getHorizontalAngleDegrees(frame, isRedAlliance());
         double tangentialVelMps = drivetrain.getTangentialVelocityMps(angleDegrees);
