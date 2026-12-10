@@ -233,8 +233,10 @@ public class TeleOperated extends LinearOpMode {
                     launcher.cancel(); // Stop all feeders, lower kicker, return to IDLE.
                     launchBumperWasPressed = launchRequested;
                 } else {
-                    // The feed is not gated on launcherReady; wait for green.
-                    if (launchRequested && !launchBumperWasPressed && !launcher.isBusy()) {
+                    // Only start feeding when the flywheel is enabled and ready.
+                    // Early bumper presses are ignored, not queued.
+                    if (launchRequested && !launchBumperWasPressed && !launcher.isBusy()
+                            && flywheelEnabled && launcherReady) {
                         launcher.start();
                     }
                     launchBumperWasPressed = launchRequested;
