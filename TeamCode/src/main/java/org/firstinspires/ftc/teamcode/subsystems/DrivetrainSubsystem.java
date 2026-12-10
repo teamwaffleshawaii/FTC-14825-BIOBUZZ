@@ -22,7 +22,7 @@ public class DrivetrainSubsystem {
 
     // Dashboard-tunable rotation authority at zero and full translation.
     public static double STATIONARY_ROTATION_SCALE = 1.0;
-    public static double MOVING_ROTATION_SCALE = 0.60;
+    public static double MOVING_ROTATION_SCALE = 0.80;
 
     // goBILDA Yellow Jacket 435 RPM (13.7:1), direct drive to 104 mm wheels.
     // Encoder resolution is 384.5 pulses per output-shaft revolution.
@@ -109,7 +109,7 @@ public class DrivetrainSubsystem {
         double stationaryScale = Double.isFinite(STATIONARY_ROTATION_SCALE)
                 ? Math.max(0.0, Math.min(1.0, STATIONARY_ROTATION_SCALE)) : 1.0;
         double movingScale = Double.isFinite(MOVING_ROTATION_SCALE)
-                ? Math.max(0.0, Math.min(1.0, MOVING_ROTATION_SCALE)) : 0.60;
+                ? Math.max(0.0, Math.min(1.0, MOVING_ROTATION_SCALE)) : 0.80;
         double rotationScale = stationaryScale
                 + (movingScale - stationaryScale) * translationMagnitude;
         pRotate *= rotationScale;
