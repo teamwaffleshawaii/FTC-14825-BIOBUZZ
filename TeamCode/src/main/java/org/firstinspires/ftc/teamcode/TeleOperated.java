@@ -7,6 +7,7 @@ import org.firstinspires.ftc.teamcode.odometry.PinpointLocalizer;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
@@ -414,5 +415,21 @@ public class TeleOperated extends LinearOpMode {
 
     /** Hook for alliance TeleOp modes that perform Limelight aiming. */
     public void limelightTelemetry() {
+        LLResult result = currentAprilTagFrame;
+        int tagCount = 0;
+        if (result != null) {
+            for (LLResultTypes.FiducialResult tag : result.getFiducialResults()) {
+                if (!visionVelocity.acceptsTag(tag.getFiducialId())) continue;
+                telemetry.addData("AprilTag " + tag.getFiducialId(),
+                        String.format(java.util.Locale.US,
+                                "TX %.2f  TY %.2f",
+                                tag.getTargetXDegrees(),
+                                tag.getTargetYDegrees()));
+                tagCount++;
+            }
+        }
+        if (tagCount == 0) {
+            telemetry.addLine("No fresh alliance AprilTag");
+        }
     }
 }
