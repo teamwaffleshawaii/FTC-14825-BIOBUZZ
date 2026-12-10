@@ -233,10 +233,10 @@ public class TeleOperated extends LinearOpMode {
                     launcher.cancel(); // Stop all feeders, lower kicker, return to IDLE.
                     launchBumperWasPressed = launchRequested;
                 } else {
-                    // Only start feeding when the flywheel is enabled and ready.
-                    // Early bumper presses are ignored, not queued.
+                    // Allow feeding once the measured flywheel speed exceeds 200 ticks/sec.
+                    // Reuse the velocity already measured by launch(); no extra hardware read.
                     if (launchRequested && !launchBumperWasPressed && !launcher.isBusy()
-                            && flywheelEnabled && launcherReady) {
+                            && currentVelocity > 200.0) {
                         launcher.start();
                     }
                     launchBumperWasPressed = launchRequested;
