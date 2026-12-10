@@ -58,8 +58,8 @@ public class LauncherSubsystem {
     public double kickerResetDelay = 0.20; // 200 ms reset down
     private State state = State.IDLE;
     private boolean detectingEmpty = false;
-    // Enabled by default to protect launch accuracy and prevent dry kicking.
-    public boolean requireBallBeforeKicker = true;
+    // Retained for compatibility; kicker no longer requires prior ball detection.
+    public boolean requireBallBeforeKicker = false;
     private boolean sawBallThisVolley = false;
     private double activeEmptyDelay = emptyDelay;
     private boolean completed = false;
@@ -123,19 +123,18 @@ public class LauncherSubsystem {
                 // The distance sensor checks whether balls are still present.
                 // Require a brief continuous 'empty' reading before kicking.
                 lastDistanceCm = sensor.getDistance(DistanceUnit.CM);
-                // A ball must first be observed when this optional guard is on.
-                // Otherwise an empty reading at launch start can raise the kicker
-                // before any collected ball reaches the sensor.
+                // Track ball detection for diagnostics only; it does not gate kicking.
                 if (Double.isFinite(lastDistanceCm) && lastDistanceCm <= 10.0) {
                     sawBallThisVolley = true;
                 }
-                if (Double.isFinite(lastDistanceCm) && lastDistanceCm > 10.0
-                        && (!requireBallBeforeKicker || sawBallThisVolley)) {
+                // Kick after a continuous empty reading, regardless of prior ball
+                // detection or flywheel readiness.
+                if (Double.isFinite(lastDistanceCm) && lastDistanceCm > 10.0) {
                     if (!detectingEmpty) {
                         detectingEmpty = true;
                         distanceTimer.reset();
                     }
-                    if (distanceTimer.seconds() >= activeEmptyDelay && isFlywheelReady()) {
+                    if (distanceTimer.seconds() >= activeEmptyDelay) {
                         actuator.kickerUp();
                         kickerTimer.reset();
                         state = State.KICKER_UP;
