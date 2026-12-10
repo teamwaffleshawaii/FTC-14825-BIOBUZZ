@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.subsystems;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import com.qualcomm.robotcore.util.ElapsedTime;
+import com.acmerobotics.dashboard.config.Config;
 
 /**
  * Shared field-centric mecanum controls for TeleOp.
@@ -10,6 +11,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * D-pad translation signs are corrected for the physical robot.
  * Road Runner autonomous trajectories continue to use MecanumDrive.
  */
+@Config
 public class DrivetrainSubsystem {
     // Actuators sends motor power; Sensors supplies heading information.
     // resetAngle is the driver's chosen field-heading offset.
@@ -17,6 +19,10 @@ public class DrivetrainSubsystem {
     private final Sensors sensor;
     private double resetAngle = 0;
     private static final double JOYSTICK_DEADBAND = 0.05;
+
+    // Dashboard-tunable rotation authority at zero and full translation.
+    public static double STATIONARY_ROTATION_SCALE = 1.0;
+    public static double MOVING_ROTATION_SCALE = 0.60;
 
     // goBILDA Yellow Jacket 435 RPM (13.7:1), direct drive to 104 mm wheels.
     // Encoder resolution is 384.5 pulses per output-shaft revolution.
@@ -97,6 +103,16 @@ public class DrivetrainSubsystem {
         } else if (dpadDown) {
             stickY = -DPAD_FORWARD_POWER;
         }
+
+        // Reduce turning authority smoothly as translation demand increases.
+        double translationMagnitude = Math.min(1.0, Math.hypot(stickX, stickY));
+        double stationaryScale = Double.isFinite(STATIONARY_ROTATION_SCALE)
+                ? Math.max(0.0, Math.min(1.0, STATIONARY_ROTATION_SCALE)) : 1.0;
+        double movingScale = Double.isFinite(MOVING_ROTATION_SCALE)
+                ? Math.max(0.0, Math.min(1.0, MOVING_ROTATION_SCALE)) : 0.60;
+        double rotationScale = stationaryScale
+                + (movingScale - stationaryScale) * translationMagnitude;
+        pRotate *= rotationScale;
 
         // Rotate the desired translation vector and mix it with rotation.
         // Diagonal wheel combinations produce mecanum strafing.
