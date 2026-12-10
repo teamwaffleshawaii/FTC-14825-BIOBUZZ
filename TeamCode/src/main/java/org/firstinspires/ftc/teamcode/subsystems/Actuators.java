@@ -53,6 +53,11 @@ public class Actuators {
 
         // Keep the encoder mode here; LauncherSubsystem and defenderSubsystem owns PIDF tuning.
         // Encoder feedback enables velocity control; LauncherSubsystem and defenderSubsystem set PIDF.
+        // Configure power-based drivetrain mode once, not on every wheel command.
+        leftFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        rightFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        leftBack.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        rightBack.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         launchMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         defenderMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
@@ -132,19 +137,15 @@ public class Actuators {
     // These four methods drive wheels with power rather than encoder velocity.
     // RUN_WITHOUT_ENCODER does not use built-in velocity PIDF.
     public void leftFront(double power) {
-        leftFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         leftFront.setPower(power);
     }
     public void rightFront(double power) {
-        rightFront.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         rightFront.setPower(power);
     }
     public void leftBack(double power) {
-        leftBack.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         leftBack.setPower(power);
     }
     public void rightBack(double power) {
-        rightBack.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         rightBack.setPower(power);
     }
 
