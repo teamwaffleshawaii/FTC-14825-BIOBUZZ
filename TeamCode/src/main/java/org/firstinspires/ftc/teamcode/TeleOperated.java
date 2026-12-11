@@ -56,6 +56,11 @@ public class TeleOperated extends LinearOpMode {
     public static double VISION_HIVE_DISTANCE_INCHES = 48.0;
     private final double[] observedHiveX = {Double.NaN, Double.NaN};
     private final double[] observedHiveY = {Double.NaN, Double.NaN};
+    // During a volley, keep tracking one hive instead of switching between both.
+    public static double VOLLEY_TARGET_LOSS_HOLD_SECONDS = 0.25;
+    private int volleyHiveFirstTag = -1;
+    private double lastVolleyTurretTarget = Double.NaN;
+    private final ElapsedTime volleyTargetLossTimer = new ElapsedTime();
     Robot robot;
     Actuators actuator;
     Sensors sensor;
@@ -79,6 +84,8 @@ public class TeleOperated extends LinearOpMode {
     public static boolean MOVING_SHOT_COMPENSATION_ENABLED = true;
     public static double MOVING_SHOT_GAIN_TICKS_PER_MPS = 35.0;
     public static double MAX_MOVING_SHOT_ADJUSTMENT_TICKS = 75.0;
+    // Field-tunable correction for slightly short or long shots at all distances.
+    public static double SHOT_VELOCITY_TRIM_TICKS = 10.0;
     public static double MOVING_SHOT_SMOOTHING = 0.35;
     // Higher value releases a prior movement adjustment faster when stopping or reversing.
     public static double MOVING_SHOT_RELEASE_SMOOTHING = 0.85;
@@ -143,12 +150,6 @@ public class TeleOperated extends LinearOpMode {
                 updateDefenderToggle();
                 // Read Limelight once per loop for both velocity and telemetry.
                 currentAprilTagFrame = sensor.getFreshAprilTagResult();
-                // Aim the turret using the latest alliance AprilTags and cross-velocity lead.
-                double angleDegrees = TurretAimController.getHorizontalAngleDegrees(
-                        currentAprilTagFrame, isRedAlliance());
-                double tangentialVelMps = drivetrain.getTangentialVelocityMps(angleDegrees);
-                Double turretTarget = TurretAimController.calculateTurretServoPosition(
-                        currentAprilTagFrame, isRedAlliance(), tangentialVelMps);
                 if (gamepad2.dpad_up && !aimLeftWasPressed) {
                     odometryAimEnabled = !(odometryAimEnabled && !aimRightHive);
                     aimRightHive = false;
@@ -158,100 +159,99 @@ public class TeleOperated extends LinearOpMode {
                 }
                 aimLeftWasPressed = gamepad2.dpad_up;
                 aimRightWasPressed = gamepad2.dpad_down;
-                double hiveX = isRedAlliance()
-                        ? (aimRightHive ? RED_RIGHT_HIVE_X : RED_LEFT_HIVE_X)
-                        : (aimRightHive ? BLUE_RIGHT_HIVE_X : BLUE_LEFT_HIVE_X);
-                double hiveY = isRedAlliance()
-                        ? (aimRightHive ? RED_RIGHT_HIVE_Y : RED_LEFT_HIVE_Y)
-                        : (aimRightHive ? BLUE_RIGHT_HIVE_Y : BLUE_LEFT_HIVE_Y);
+
                 if (aimLocalizer != null) aimLocalizer.update();
-                // Select only the active alliance: Red left/right are 30–33/34–37;
-                // Blue left/right are 38–41/42–45.
-                int selectedFirstTag = isRedAlliance()
+                int driverSelectedFirstTag = isRedAlliance()
                         ? (aimRightHive ? 34 : 30)
                         : (aimRightHive ? 42 : 38);
-                int hiveIndex = aimRightHive ? 1 : 0;
+                int activeFirstTag = volleyHiveFirstTag != -1
+                        ? volleyHiveFirstTag : driverSelectedFirstTag;
+                boolean activeRightHive = activeFirstTag == (isRedAlliance() ? 34 : 42);
+                int hiveIndex = activeRightHive ? 1 : 0;
+                double hiveX = isRedAlliance()
+                        ? (activeRightHive ? RED_RIGHT_HIVE_X : RED_LEFT_HIVE_X)
+                        : (activeRightHive ? BLUE_RIGHT_HIVE_X : BLUE_LEFT_HIVE_X);
+                double hiveY = isRedAlliance()
+                        ? (activeRightHive ? RED_RIGHT_HIVE_Y : RED_LEFT_HIVE_Y)
+                        : (activeRightHive ? BLUE_RIGHT_HIVE_Y : BLUE_LEFT_HIVE_Y);
+
                 Double selectedTx = TurretAimController.getAngleForTags(
-                        currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3);
+                        currentAprilTagFrame, activeFirstTag, activeFirstTag + 3);
                 double selectedCrossVelocity = selectedTx == null ? 0.0
                         : drivetrain.getTangentialVelocityMps(selectedTx);
                 Double selectedVisionTarget = selectedTx == null ? null
                         : TurretAimController.calculateTurretServoPositionForTags(
-                                currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3, selectedCrossVelocity);
-                if (odometryAimEnabled && selectedVisionTarget != null) {
-                    Pose2d pose = aimLocalizer.getPose();
-                    double bearing = pose.heading.toDouble() - Math.toRadians(selectedTx);
-                    if (Double.isFinite(VISION_HIVE_DISTANCE_INCHES) && VISION_HIVE_DISTANCE_INCHES > 0) {
-                        observedHiveX[hiveIndex] = pose.position.x + VISION_HIVE_DISTANCE_INCHES * Math.cos(bearing);
-                        observedHiveY[hiveIndex] = pose.position.y + VISION_HIVE_DISTANCE_INCHES * Math.sin(bearing);
+                                currentAprilTagFrame, activeFirstTag, activeFirstTag + 3, selectedCrossVelocity);
+
+                if (selectedVisionTarget != null) {
+                    cacheObservedHivePosition(hiveIndex, selectedTx);
+                    if (volleyHiveFirstTag != -1) {
+                        lastVolleyTurretTarget = selectedVisionTarget;
+                        volleyTargetLossTimer.reset();
                     }
+                }
+                boolean holdingLastVolleyAim = volleyHiveFirstTag != -1
+                        && selectedVisionTarget == null
+                        && Double.isFinite(lastVolleyTurretTarget)
+                        && volleyTargetLossTimer.seconds()
+                        <= Math.max(0.0, VOLLEY_TARGET_LOSS_HOLD_SECONDS);
+                Double odometryTarget = calculateTurretTargetFromFieldPoint(
+                        observedHiveX[hiveIndex], observedHiveY[hiveIndex]);
+                if (odometryTarget == null) {
+                    odometryTarget = calculateTurretTargetFromFieldPoint(hiveX, hiveY);
+                }
+
+                if (selectedVisionTarget != null && (odometryAimEnabled || volleyHiveFirstTag != -1)) {
                     actuator.turretServo.setPosition(selectedVisionTarget);
-                } else if (odometryAimEnabled
-                        && Double.isFinite(observedHiveX[hiveIndex]) && Double.isFinite(observedHiveY[hiveIndex])) {
-                    Pose2d pose = aimLocalizer.getPose();
-                    double bearing = Math.atan2(observedHiveY[hiveIndex] - pose.position.y,
-                            observedHiveX[hiveIndex] - pose.position.x);
-                    double relative = bearing - pose.heading.toDouble();
-                    relative = Math.atan2(Math.sin(relative), Math.cos(relative));
-                    double relativeDegrees = Math.toDegrees(relative);
-                    double lead = 0.0;
-                    if (TurretAimController.TURRET_MOVING_LEAD_ENABLED) {
-                        double limit = Math.max(0.0, TurretAimController.MAX_TURRET_LEAD_DEGREES);
-                        lead = drivetrain.getTangentialVelocityMps(-relativeDegrees)
-                                * TurretAimController.TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS;
-                        lead = Math.max(-limit, Math.min(limit, lead));
+                } else if (holdingLastVolleyAim) {
+                    actuator.turretServo.setPosition(lastVolleyTurretTarget);
+                } else if ((odometryAimEnabled || volleyHiveFirstTag != -1) && odometryTarget != null) {
+                    actuator.turretServo.setPosition(odometryTarget);
+                    telemetry.addData("Odometry pose", "%.1f, %.1f, %.1f deg",
+                            aimLocalizer.getPose().position.x, aimLocalizer.getPose().position.y,
+                            Math.toDegrees(aimLocalizer.getPose().heading.toDouble()));
+                } else if (!odometryAimEnabled) {
+                    // Outside a volley, Limelight may use any valid tag from this alliance.
+                    double angleDegrees = TurretAimController.getHorizontalAngleDegrees(
+                            currentAprilTagFrame, isRedAlliance());
+                    double tangentialVelMps = drivetrain.getTangentialVelocityMps(angleDegrees);
+                    Double turretTarget = TurretAimController.calculateTurretServoPosition(
+                            currentAprilTagFrame, isRedAlliance(), tangentialVelMps);
+                    if (turretTarget != null) {
+                        actuator.turretServo.setPosition(turretTarget);
                     }
-                    double target = TurretAimController.SERVO_CENTER
-                            + (relativeDegrees + lead) * TurretAimController.SERVO_PER_DEGREE;
-                    double min = Math.max(0.0, Math.min(1.0, TurretAimController.SERVO_MIN));
-                    double max = Math.max(min, Math.min(1.0, TurretAimController.SERVO_MAX));
-                    actuator.turretServo.setPosition(Math.max(min, Math.min(max, target)));
-                } else if (odometryAimEnabled && aimLocalizer != null
-                        && Double.isFinite(hiveX) && Double.isFinite(hiveY)) {
-                    Pose2d pose = aimLocalizer.getPose();
-                    double bearing = Math.atan2(hiveY - pose.position.y, hiveX - pose.position.x);
-                    double relative = Math.atan2(Math.sin(bearing - pose.heading.toDouble()),
-                            Math.cos(bearing - pose.heading.toDouble()));
-                    double relativeDegrees = Math.toDegrees(relative);
-                    double lead = 0.0;
-                    if (TurretAimController.TURRET_MOVING_LEAD_ENABLED) {
-                        double limit = Math.max(0.0, TurretAimController.MAX_TURRET_LEAD_DEGREES);
-                        lead = drivetrain.getTangentialVelocityMps(-relativeDegrees)
-                                * TurretAimController.TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS;
-                        lead = Math.max(-limit, Math.min(limit, lead));
-                    }
-                    double target = TurretAimController.SERVO_CENTER
-                            + (relativeDegrees + lead) * TurretAimController.SERVO_PER_DEGREE;
-                    double min = Math.max(0.0, TurretAimController.SERVO_MIN);
-                    double max = Math.min(1.0, TurretAimController.SERVO_MAX);
-                    actuator.turretServo.setPosition(Math.max(min, Math.min(max, target)));
-                    telemetry.addData("Odometry pose", "%.1f, %.1f, %.1f deg", pose.position.x, pose.position.y, Math.toDegrees(pose.heading.toDouble()));
-                } else if (!odometryAimEnabled && turretTarget != null) {
-                    actuator.turretServo.setPosition(turretTarget);
                 }
                 String allianceName = isRedAlliance() ? "Red" : "Blue";
+                telemetry.addData("Turret target", volleyHiveFirstTag == -1 ? "Free Limelight aim"
+                        : activeRightHive ? allianceName + " right hive locked"
+                        : allianceName + " left hive locked");
                 telemetry.addData("Odometry aim", !odometryAimEnabled ? "OFF"
                         : aimLocalizer == null ? "No TeleOp pose"
-                        : selectedVisionTarget != null ? allianceName + (aimRightHive ? " right: Limelight" : " left: Limelight")
-                        : Double.isFinite(observedHiveX[hiveIndex]) ? allianceName + " estimated hive position (odometry)"
-                        : !Double.isFinite(hiveX) || !Double.isFinite(hiveY) ? "No selected " + allianceName + " tag; set hive coordinates"
-                        : allianceName + (aimRightHive ? " right: odometry" : " left: odometry"));
+                        : selectedVisionTarget != null ? allianceName + (activeRightHive ? " right: Limelight" : " left: Limelight")
+                        : holdingLastVolleyAim ? "Holding last Limelight aim"
+                        : odometryTarget != null ? allianceName + " hive: odometry"
+                        : "No selected " + allianceName + " tag or hive coordinates");
                 launch();
 
                 // Driver 2 right bumper starts a volley; Y stops and resets it.
                 boolean launchRequested = gamepad2.right_bumper;
                 if (gamepad2.y) {
                     launcher.cancel(); // Stop all feeders, lower kicker, return to IDLE.
+                    clearVolleyHiveLock();
                     launchBumperWasPressed = launchRequested;
                 } else {
                     // Allow feeding once the measured flywheel speed exceeds 200 ticks/sec.
                     // Reuse the velocity already measured by launch(); no extra hardware read.
                     if (launchRequested && !launchBumperWasPressed && !launcher.isBusy()
                             && currentVelocity > 200.0) {
+                        lockVolleyHive(driverSelectedFirstTag);
                         launcher.start();
                     }
                     launchBumperWasPressed = launchRequested;
                     launcher.update();
+                    if (!launcher.isBusy()) {
+                        clearVolleyHiveLock();
+                    }
                 }
 
                 launcherTelemetry();
@@ -262,6 +262,92 @@ public class TeleOperated extends LinearOpMode {
         } finally {
             robot.shutdown();
         }
+    }
+
+    /**
+     * Cache the selected hive's field position whenever its camera target is valid.
+     * This lets the turret keep tracking that same hive through a brief camera dropout.
+     */
+    private void cacheObservedHivePosition(int hiveIndex, double txDegrees) {
+        if (aimLocalizer == null || !Double.isFinite(txDegrees)
+                || !Double.isFinite(VISION_HIVE_DISTANCE_INCHES)
+                || VISION_HIVE_DISTANCE_INCHES <= 0.0) {
+            return;
+        }
+        Pose2d pose = aimLocalizer.getPose();
+        double bearing = pose.heading.toDouble() - Math.toRadians(txDegrees);
+        observedHiveX[hiveIndex] = pose.position.x
+                + VISION_HIVE_DISTANCE_INCHES * Math.cos(bearing);
+        observedHiveY[hiveIndex] = pose.position.y
+                + VISION_HIVE_DISTANCE_INCHES * Math.sin(bearing);
+    }
+
+    /** Aim at a known field point while retaining the optional moving-shot lead. */
+    private Double calculateTurretTargetFromFieldPoint(double targetX, double targetY) {
+        if (aimLocalizer == null || !Double.isFinite(targetX) || !Double.isFinite(targetY)) {
+            return null;
+        }
+        Pose2d pose = aimLocalizer.getPose();
+        double bearing = Math.atan2(targetY - pose.position.y, targetX - pose.position.x);
+        double relative = Math.atan2(Math.sin(bearing - pose.heading.toDouble()),
+                Math.cos(bearing - pose.heading.toDouble()));
+        double relativeDegrees = Math.toDegrees(relative);
+        double lead = 0.0;
+        if (TurretAimController.TURRET_MOVING_LEAD_ENABLED) {
+            double limit = Math.max(0.0, TurretAimController.MAX_TURRET_LEAD_DEGREES);
+            lead = drivetrain.getTangentialVelocityMps(-relativeDegrees)
+                    * TurretAimController.TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS;
+            lead = Math.max(-limit, Math.min(limit, lead));
+        }
+        double target = TurretAimController.SERVO_CENTER
+                + (relativeDegrees + lead) * TurretAimController.SERVO_PER_DEGREE;
+        double min = Math.max(0.0, Math.min(1.0, TurretAimController.SERVO_MIN));
+        double max = Math.max(min, Math.min(1.0, TurretAimController.SERVO_MAX));
+        return Math.max(min, Math.min(max, target));
+    }
+
+    /** Pick one visible hive when a volley begins, then keep using only its tag group. */
+    private void lockVolleyHive(int driverSelectedFirstTag) {
+        int leftFirstTag = isRedAlliance() ? 30 : 38;
+        int rightFirstTag = leftFirstTag + 4;
+        if (odometryAimEnabled) {
+            volleyHiveFirstTag = driverSelectedFirstTag;
+        } else {
+            Double leftTarget = getVisionTurretTargetForGroup(leftFirstTag);
+            Double rightTarget = getVisionTurretTargetForGroup(rightFirstTag);
+            double currentTurretPosition = actuator.turretServo.getPosition();
+            if (leftTarget == null && rightTarget == null) {
+                return;
+            } else if (rightTarget == null || (leftTarget != null
+                    && Math.abs(leftTarget - currentTurretPosition)
+                    <= Math.abs(rightTarget - currentTurretPosition))) {
+                volleyHiveFirstTag = leftFirstTag;
+            } else {
+                volleyHiveFirstTag = rightFirstTag;
+            }
+        }
+
+        Double currentTarget = getVisionTurretTargetForGroup(volleyHiveFirstTag);
+        if (currentTarget != null) {
+            lastVolleyTurretTarget = currentTarget;
+            volleyTargetLossTimer.reset();
+        }
+    }
+
+    private Double getVisionTurretTargetForGroup(int firstTag) {
+        Double tx = TurretAimController.getAngleForTags(
+                currentAprilTagFrame, firstTag, firstTag + 3);
+        if (tx == null) {
+            return null;
+        }
+        return TurretAimController.calculateTurretServoPositionForTags(
+                currentAprilTagFrame, firstTag, firstTag + 3,
+                drivetrain.getTangentialVelocityMps(tx));
+    }
+
+    private void clearVolleyHiveLock() {
+        volleyHiveFirstTag = -1;
+        lastVolleyTurretTarget = Double.NaN;
     }
 
     /** Translate driver joystick/D-pad inputs into mecanum motor commands. */
@@ -368,7 +454,8 @@ public class TeleOperated extends LinearOpMode {
                     * (desiredAdjustment - filteredMovingShotAdjustment);
         }
 
-        return targetVelocity + filteredMovingShotAdjustment;
+        return Math.max(0.0, targetVelocity + filteredMovingShotAdjustment
+                + SHOT_VELOCITY_TRIM_TICKS);
     }
 
     public void launch() {

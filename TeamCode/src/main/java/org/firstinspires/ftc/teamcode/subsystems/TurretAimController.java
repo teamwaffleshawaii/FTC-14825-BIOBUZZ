@@ -33,7 +33,7 @@ public class TurretAimController {
     public static double MAX_ANGLE_VELOCITY_BOOST = 0.5; // cap the linear angular boost (ticks/sec)
 
     // Moving-shot turret lead parameters (Dashboard tunable)
-    public static boolean TURRET_MOVING_LEAD_ENABLED = true; //set this to true if you wanna use it, its wip - Jordan
+    public static boolean TURRET_MOVING_LEAD_ENABLED = false;
     public static double TURRET_MOVING_LEAD_GAIN_DEG_PER_MPS = 11.0; // degrees turret lead per m/s cross-field velocity
     public static double MAX_TURRET_LEAD_DEGREES = 20.0; // cap on lead angle correction (degrees)
 
