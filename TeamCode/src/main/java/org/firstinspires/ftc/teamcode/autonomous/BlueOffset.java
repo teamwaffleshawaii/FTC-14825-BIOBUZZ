@@ -73,85 +73,54 @@ public class BlueOffset extends LinearOpMode {
                         )
                         .build();
 
-        // 2. Ground pickup.
-        Action pickupGroundPosition =
+        // 2. Cross directly from the opening launch to the opposite flower.
+        Action crossToOppositeFlower =
                 drive.actionBuilder(
                                 new Pose2d(-48, 36, Math.toRadians(330))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-50, 51),
-                                Math.toRadians(180)
-                        )
-                        .strafeToLinearHeading(
-                                new Vector2d(-60, 54),
-                                Math.toRadians(180)
-                        )
-                        .build();
-
-        // 3. Cross directly from ground pickup to the opposite side.
-        Action crossToOppositeLaunch =
-                drive.actionBuilder(
-                                new Pose2d(-60, 54, Math.toRadians(180))
-                        )
-                        .strafeToLinearHeading(
-                                new Vector2d(-40, 33),
+                                new Vector2d(0, 38),
                                 Math.toRadians(180),
                                 fastVel,
                                 fastAccel
                         )
-                        .splineToConstantHeading(
-                                new Vector2d(55, 10),
-                                Math.toRadians(187),
+                        .splineToLinearHeading(
+                                new Pose2d(38, 20, Math.toRadians(200)),
+                                Math.toRadians(-10),
                                 fastVel,
                                 fastAccel
                         )
                         .build();
 
-        // 4. Approach the opposite-side flower.
-        Action secondFlowerApproach =
-                drive.actionBuilder(
-                                new Pose2d(55, 10, Math.toRadians(200))
-                        )
-                        .strafeToLinearHeading(
-                                new Vector2d(45, 10),
-                                Math.toRadians(179),
-                                fastVel,
-                                fastAccel
-                        )
-                        .strafeToLinearHeading(
-                                new Vector2d(40, 30),
-                                Math.toRadians(0),
-                                fastVel,
-                                fastAccel
-                        )
-                        .build();
-
+        // 3. Go around the outside of the opposite hive for flower pickup.
         Action secondFlowerPosition =
                 drive.actionBuilder(
-                                new Pose2d(40, 30, Math.toRadians(0))
+                                new Pose2d(38, 20, Math.toRadians(200))
                         )
-                        .strafeToConstantHeading(
-                                new Vector2d(46, 24)
+                        .splineTo(
+                                new Vector2d(38, 36),
+                                Math.toRadians(0)
                         )
-                        .strafeTo(
-                                new Vector2d(67, 24)
+                        .strafeToLinearHeading(
+                                new Vector2d(61, 23),
+                                Math.toRadians(0)
                         )
                         .build();
 
         Action secondFlowerMoveBack =
                 drive.actionBuilder(
-                                new Pose2d(67, 27, Math.toRadians(0))
+                                new Pose2d(61, 23, Math.toRadians(0))
                         )
-                        .strafeToLinearHeading(
-                                new Vector2d(40, 30),
-                                Math.toRadians(0)
+                        .splineToLinearHeading(
+                                new Pose2d(40, 36, Math.toRadians(0)),
+                                Math.toRadians(180)
                         )
                         .build();
 
         // 5. Return to the opposite-side launch position.
         Action returnToOppositeLaunch =
                 drive.actionBuilder(
-                                new Pose2d(40, 30, Math.toRadians(0))
+                                new Pose2d(40, 36, Math.toRadians(0))
                         )
                         .strafeToLinearHeading(
                                 new Vector2d(45, 10),
@@ -212,70 +181,14 @@ public class BlueOffset extends LinearOpMode {
 
                 launcher.setFlywheelVelocity(0);
 
-                // GROUND PICKUP.
+                // CROSS DIRECTLY TO THE OPPOSITE FLOWER.
                 if (opModeIsActive() && !isStopRequested()) {
 
-                    intakeSubsystem.intake(1);
-
                     AutoLedAction.runBlocking(
                             actuator,
                             launcher,
-                            new SequentialAction(
-                                    pickupGroundPosition,
-                                    new SleepAction(1.2)
-                            )
+                            crossToOppositeFlower
                     );
-
-                    intakeSubsystem.stopIntake();
-
-                    intakeSubsystem.startStepUpReversePulse();
-
-                    AutoLedAction.runBlocking(
-                            actuator,
-                            launcher,
-                            packet -> {
-                                intakeSubsystem.update();
-                                return intakeSubsystem.isStepUpReverseActive();
-                            }
-                    );
-
-                    intakeSubsystem.stopFeeding();
-                }
-
-                // CROSS DIRECTLY TO THE OPPOSITE SIDE.
-                if (opModeIsActive() && !isStopRequested()) {
-
-                    launcher.setFlywheelVelocity(
-                            LauncherSubsystem.TARGET_VELOCITY
-                    );
-
-                    AutoLedAction.runBlocking(
-                            actuator,
-                            launcher,
-                            crossToOppositeLaunch
-                    );
-                }
-
-                // SECOND LAUNCH: GROUND PICKUP.
-                if (opModeIsActive() && !isStopRequested()) {
-
-                    launcher.requireBallBeforeKicker = true;
-
-                    AutoLedAction.runBlocking(
-                            actuator,
-                            launcher,
-                            new AutoVisionLaunchAction(
-                                    sensor, launcher, actuator, false
-                            )
-                    );
-
-                    AutoLedAction.runBlocking(
-                            actuator,
-                            launcher,
-                            new LauncherAction(launcher)
-                    );
-
-                    launcher.setFlywheelVelocity(0);
                 }
 
                 // OPPOSITE-SIDE FLOWER PICKUP.
@@ -288,7 +201,6 @@ public class BlueOffset extends LinearOpMode {
                             actuator,
                             launcher,
                             new SequentialAction(
-                                    secondFlowerApproach,
                                     secondFlowerPosition,
                                     new SleepAction(2.2),
                                     secondFlowerMoveBack
@@ -326,7 +238,7 @@ public class BlueOffset extends LinearOpMode {
                     );
                 }
 
-                // THIRD LAUNCH: SECOND FLOWER.
+                // SECOND LAUNCH: OPPOSITE-SIDE FLOWER.
                 if (opModeIsActive() && !isStopRequested()) {
 
                     launcher.requireBallBeforeKicker = true;
