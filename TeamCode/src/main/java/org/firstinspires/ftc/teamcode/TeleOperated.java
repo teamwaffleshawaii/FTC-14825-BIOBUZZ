@@ -40,9 +40,13 @@ public class TeleOperated extends LinearOpMode {
     public static double TELEOP_START_HEADING_DEGREES = 0.0;
     public static double RED_LEFT_HIVE_X = -15.0;
     public static double RED_LEFT_HIVE_Y = -45.0;
-    // Set the measured right hive coordinates in Dashboard before selecting it.
+    // Set any unmeasured hive coordinates in Dashboard before selecting that hive.
     public static double RED_RIGHT_HIVE_X = Double.NaN;
     public static double RED_RIGHT_HIVE_Y = Double.NaN;
+    public static double BLUE_LEFT_HIVE_X = Double.NaN;
+    public static double BLUE_LEFT_HIVE_Y = Double.NaN;
+    public static double BLUE_RIGHT_HIVE_X = Double.NaN;
+    public static double BLUE_RIGHT_HIVE_Y = Double.NaN;
     private PinpointLocalizer aimLocalizer;
     protected boolean odometryAimEnabled = false;
     private boolean aimLeftWasPressed = false;
@@ -154,20 +158,27 @@ public class TeleOperated extends LinearOpMode {
                 }
                 aimLeftWasPressed = gamepad2.dpad_up;
                 aimRightWasPressed = gamepad2.dpad_down;
-                double hiveX = aimRightHive ? RED_RIGHT_HIVE_X : RED_LEFT_HIVE_X;
-                double hiveY = aimRightHive ? RED_RIGHT_HIVE_Y : RED_LEFT_HIVE_Y;
+                double hiveX = isRedAlliance()
+                        ? (aimRightHive ? RED_RIGHT_HIVE_X : RED_LEFT_HIVE_X)
+                        : (aimRightHive ? BLUE_RIGHT_HIVE_X : BLUE_LEFT_HIVE_X);
+                double hiveY = isRedAlliance()
+                        ? (aimRightHive ? RED_RIGHT_HIVE_Y : RED_LEFT_HIVE_Y)
+                        : (aimRightHive ? BLUE_RIGHT_HIVE_Y : BLUE_LEFT_HIVE_Y);
                 if (aimLocalizer != null) aimLocalizer.update();
-                // Red left hive uses tags 30–33; red right uses tags 34–37.
-                int selectedFirstTag = aimRightHive ? 34 : 30;
+                // Select only the active alliance: Red left/right are 30–33/34–37;
+                // Blue left/right are 38–41/42–45.
+                int selectedFirstTag = isRedAlliance()
+                        ? (aimRightHive ? 34 : 30)
+                        : (aimRightHive ? 42 : 38);
                 int hiveIndex = aimRightHive ? 1 : 0;
-                Double selectedTx = isRedAlliance() ? TurretAimController.getAngleForTags(
-                        currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3) : null;
+                Double selectedTx = TurretAimController.getAngleForTags(
+                        currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3);
                 double selectedCrossVelocity = selectedTx == null ? 0.0
                         : drivetrain.getTangentialVelocityMps(selectedTx);
                 Double selectedVisionTarget = selectedTx == null ? null
                         : TurretAimController.calculateTurretServoPositionForTags(
                                 currentAprilTagFrame, selectedFirstTag, selectedFirstTag + 3, selectedCrossVelocity);
-                if (odometryAimEnabled && selectedVisionTarget != null && selectedTx != null) {
+                if (odometryAimEnabled && selectedVisionTarget != null) {
                     Pose2d pose = aimLocalizer.getPose();
                     double bearing = pose.heading.toDouble() - Math.toRadians(selectedTx);
                     if (Double.isFinite(VISION_HIVE_DISTANCE_INCHES) && VISION_HIVE_DISTANCE_INCHES > 0) {
@@ -175,7 +186,7 @@ public class TeleOperated extends LinearOpMode {
                         observedHiveY[hiveIndex] = pose.position.y + VISION_HIVE_DISTANCE_INCHES * Math.sin(bearing);
                     }
                     actuator.turretServo.setPosition(selectedVisionTarget);
-                } else if (odometryAimEnabled && isRedAlliance()
+                } else if (odometryAimEnabled
                         && Double.isFinite(observedHiveX[hiveIndex]) && Double.isFinite(observedHiveY[hiveIndex])) {
                     Pose2d pose = aimLocalizer.getPose();
                     double bearing = Math.atan2(observedHiveY[hiveIndex] - pose.position.y,
@@ -195,7 +206,7 @@ public class TeleOperated extends LinearOpMode {
                     double min = Math.max(0.0, Math.min(1.0, TurretAimController.SERVO_MIN));
                     double max = Math.max(min, Math.min(1.0, TurretAimController.SERVO_MAX));
                     actuator.turretServo.setPosition(Math.max(min, Math.min(max, target)));
-                } else if (odometryAimEnabled && aimLocalizer != null && isRedAlliance()
+                } else if (odometryAimEnabled && aimLocalizer != null
                         && Double.isFinite(hiveX) && Double.isFinite(hiveY)) {
                     Pose2d pose = aimLocalizer.getPose();
                     double bearing = Math.atan2(hiveY - pose.position.y, hiveX - pose.position.x);
@@ -218,13 +229,13 @@ public class TeleOperated extends LinearOpMode {
                 } else if (!odometryAimEnabled && turretTarget != null) {
                     actuator.turretServo.setPosition(turretTarget);
                 }
+                String allianceName = isRedAlliance() ? "Red" : "Blue";
                 telemetry.addData("Odometry aim", !odometryAimEnabled ? "OFF"
                         : aimLocalizer == null ? "No TeleOp pose"
-                        : !isRedAlliance() ? "Red coordinates only"
-                        : selectedVisionTarget != null ? (aimRightHive ? "Red right: Limelight" : "Red left: Limelight")
-                        : Double.isFinite(observedHiveX[hiveIndex]) ? "Estimated hive position (odometry)"
-                        : !Double.isFinite(hiveX) || !Double.isFinite(hiveY) ? "No selected tag; set right hive coordinates"
-                        : aimRightHive ? "Red right: odometry" : "Red left: odometry");
+                        : selectedVisionTarget != null ? allianceName + (aimRightHive ? " right: Limelight" : " left: Limelight")
+                        : Double.isFinite(observedHiveX[hiveIndex]) ? allianceName + " estimated hive position (odometry)"
+                        : !Double.isFinite(hiveX) || !Double.isFinite(hiveY) ? "No selected " + allianceName + " tag; set hive coordinates"
+                        : allianceName + (aimRightHive ? " right: odometry" : " left: odometry"));
                 launch();
 
                 // Driver 2 right bumper starts a volley; Y stops and resets it.

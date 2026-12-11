@@ -155,7 +155,7 @@ public class RedRight extends LinearOpMode {
                                 fastAccel
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-50, -23),
+                                new Vector2d(-66, -23),
                                 Math.toRadians(17),
                                 fastVel,
                                 fastAccel
@@ -165,7 +165,7 @@ public class RedRight extends LinearOpMode {
         // LEFT-SIDE FLOWER PICKUP
         Action flowerPositionLeft =
                 drive.actionBuilder(
-                                new Pose2d(-45, -25, Math.toRadians(17))
+                                new Pose2d(-66, -25, Math.toRadians(17))
                         )
                         .splineTo(
                                 new Vector2d(-38, -27),
