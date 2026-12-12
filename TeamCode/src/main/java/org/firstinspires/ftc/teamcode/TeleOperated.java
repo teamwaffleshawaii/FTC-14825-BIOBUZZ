@@ -81,7 +81,7 @@ public class TeleOperated extends LinearOpMode {
     // Rumble only once each time X starts the flywheel; Y rearms it.
     private boolean flywheelReadyRumbled = false;
     // Moving-shot compensation is Dashboard-tunable.
-    public static boolean MOVING_SHOT_COMPENSATION_ENABLED = true;
+    public static boolean MOVING_SHOT_COMPENSATION_ENABLED = false;
     public static double MOVING_SHOT_GAIN_TICKS_PER_MPS = 35.0;
     public static double MAX_MOVING_SHOT_ADJUSTMENT_TICKS = 75.0;
     // Field-tunable correction for slightly short or long shots at all distances.

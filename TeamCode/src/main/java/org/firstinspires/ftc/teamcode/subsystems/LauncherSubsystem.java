@@ -28,7 +28,7 @@ public class LauncherSubsystem {
     public static double LAUNCH_P = 100.0;
     public static double LAUNCH_I = 0.0;
     public static double LAUNCH_D = 0.05;
-    public static double LAUNCH_F = 22.5; //was 24
+    public static double LAUNCH_F = 25.5;
 
     // Shared TeleOp and Autonomous fallback flywheel target, in encoder ticks/second.
     // Dashboard edits apply to both; save tested values here for future runs.
@@ -53,7 +53,7 @@ public class LauncherSubsystem {
 
     // Timing values are in SECONDS. Tune cautiously on the actual robot.
     public double emptyDelay = 0.02; // TeleOp: 20 ms confirmation delay
-    public double emptyDelayAutoOnly = 0.025; // Autonomous: 25 ms confirmation delay
+    public double emptyDelayAutoOnly = 0.04; // Autonomous: 40 ms confirmation delay
     public double kickerUpDelay = 0.45; // 450 ms smooth hold up
     public double kickerResetDelay = 0.20; // 200 ms reset down
     private State state = State.IDLE;

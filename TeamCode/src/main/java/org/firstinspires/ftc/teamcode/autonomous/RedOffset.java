@@ -85,7 +85,7 @@ public class RedOffset extends LinearOpMode {
                                 fastAccel
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-66, -23),
+                                new Vector2d(-50, -23),
                                 Math.toRadians(17),
                                 fastVel,
                                 fastAccel
@@ -95,7 +95,7 @@ public class RedOffset extends LinearOpMode {
         // 3. Go around the outside of the opposite hive for flower pickup.
         Action secondFlowerPosition =
                 drive.actionBuilder(
-                                new Pose2d(-66, -23, Math.toRadians(17))
+                                new Pose2d(-50, -23, Math.toRadians(17))
                         )
                         .splineTo(
                                 new Vector2d(-38, -27),
@@ -142,7 +142,7 @@ public class RedOffset extends LinearOpMode {
                                 Math.toRadians(90)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(-47, -50),
+                                new Vector2d(-47, -55),
                                 Math.toRadians(90)
                         )
                         .build();

@@ -58,7 +58,7 @@ public class RedRight3Tip extends LinearOpMode {
         Action launchPositionRight =
                 drive.actionBuilder(startPose)
                         .strafeToLinearHeading(
-                                new Vector2d(50, -11.5),
+                                new Vector2d(55, -11.5),
                                 Math.toRadians(180)
                         )
                         .build();
@@ -66,10 +66,10 @@ public class RedRight3Tip extends LinearOpMode {
         // 1. GARDEN (GROUND PICKUP) - Starts from the initial launch position.
         Action pickupGroundPosition =
                 drive.actionBuilder(
-                                new Pose2d(50, -11.5, Math.toRadians(180))
+                                new Pose2d(55, -11.5, Math.toRadians(180))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(50, -51),
+                                new Vector2d(40, -51),
                                 Math.toRadians(0)
                         )
                         .strafeToLinearHeading(
@@ -84,19 +84,19 @@ public class RedRight3Tip extends LinearOpMode {
                                 new Pose2d(63, -54, Math.toRadians(0))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(52, -51),
+                                new Vector2d(50, -54),
                                 Math.toRadians(0)
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(49, -31),
-                                Math.toRadians(160)
+                                new Vector2d(49, -35),
+                                Math.toRadians(165)
                         )
                         .build();
 
         // 2. RED FLOWER PICKUP - Starts after the ground return.
         Action flowerPosition =
                 drive.actionBuilder(
-                                new Pose2d(49, -31, Math.toRadians(160))
+                                new Pose2d(49, -35, Math.toRadians(165))
                         )
                         .splineTo(
                                 new Vector2d(28, -42),
@@ -157,6 +157,9 @@ public class RedRight3Tip extends LinearOpMode {
         AutoMatchTimer.start(parkRedSide);
         matchTimer.reset();
 
+        // Keep the flywheel at launch speed for the full autonomous period.
+        launcher.setFlywheelVelocity(LauncherSubsystem.TARGET_VELOCITY);
+
         try {
 
             if (opModeIsActive() && !isStopRequested()) {
@@ -189,7 +192,7 @@ public class RedRight3Tip extends LinearOpMode {
                     );
                 }
 
-                launcher.setFlywheelVelocity(0);
+
 
                 // STEP 2: PICKUP FROM THE GROUND FIRST.
                 if (opModeIsActive() && !isStopRequested()) {
@@ -220,6 +223,9 @@ public class RedRight3Tip extends LinearOpMode {
                     );
 
                     intakeSubsystem.stopFeeding();
+                    launcher.setFlywheelVelocity(
+                            LauncherSubsystem.TARGET_VELOCITY
+                    );
                 }
 
                 // STEP 3: WAIT FOR A TARGET LOCK, THEN LAUNCH GROUND BALLS
@@ -256,7 +262,7 @@ public class RedRight3Tip extends LinearOpMode {
                         );
                     }
 
-                    launcher.setFlywheelVelocity(0);
+    
                 }
 
                 // STEP 4: PICKUP FROM THE FLOWER IF THERE IS TIME.
@@ -275,7 +281,7 @@ public class RedRight3Tip extends LinearOpMode {
                                     flowerPosition,
                                     new SleepAction(0.35),
                                     flowerReapproach,
-                                    new SleepAction(1.2),
+                                    new SleepAction(0.5),
                                     returnFromFlowerToLaunch
                             )
                     );
@@ -317,14 +323,14 @@ public class RedRight3Tip extends LinearOpMode {
                                 new LauncherAction(launcher)
                         );
 
-                        launcher.setFlywheelVelocity(0);
+        
                     }
                 }
 
                 // STEP 5: PARK ON RED SIDE (Runs regardless of early timer or flower completion)
                 if (opModeIsActive() && !isStopRequested()) {
 
-                    launcher.setFlywheelVelocity(0);
+    
 
                     AutoLedAction.runBlocking(
                             actuator,

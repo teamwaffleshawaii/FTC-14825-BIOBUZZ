@@ -93,7 +93,11 @@ public class RedRight extends LinearOpMode {
                                 new Pose2d(60, -54, Math.toRadians(0))
                         )
                         .strafeToLinearHeading(
-                                new Vector2d(52, -51),
+                                new Vector2d(40, -54),
+                                Math.toRadians(0)
+                        )
+                        .strafeToLinearHeading(
+                                new Vector2d(40, -51),
                                 Math.toRadians(0)
                         )
                         .strafeToLinearHeading(

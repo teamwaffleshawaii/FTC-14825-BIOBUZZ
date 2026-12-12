@@ -27,10 +27,10 @@ public class TurretAimController {
     public static double TX_CENTER_OFFSET_DEGREES = -1.0; //adjust this as needed
 
     // Angle and Hypotenuse velocity compensation parameters
-    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = true;
-    public static double HYPOTENUSE_SCALE = 0.015; // apply only 1.5% of the hypotenuse distance increase
-    public static double ANGLE_VELOCITY_PER_DEGREE = 0.015; // extra speed per degree off-center (ticks/sec)
-    public static double MAX_ANGLE_VELOCITY_BOOST = 0.5; // cap the linear angular boost (ticks/sec)
+    public static boolean HYPOTENUSE_COMPENSATION_ENABLED = false;
+    public static double HYPOTENUSE_SCALE = 0.02; // apply only 1.5% of the hypotenuse distance increase
+    public static double ANGLE_VELOCITY_PER_DEGREE = 0.02; // extra speed per degree off-center (ticks/sec)
+    public static double MAX_ANGLE_VELOCITY_BOOST = 0.7; // cap the linear angular boost (ticks/sec)
 
     // Moving-shot turret lead parameters (Dashboard tunable)
     public static boolean TURRET_MOVING_LEAD_ENABLED = false;

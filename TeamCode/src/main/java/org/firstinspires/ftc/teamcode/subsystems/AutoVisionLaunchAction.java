@@ -14,7 +14,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 public class AutoVisionLaunchAction implements Action {
     public static double SAMPLE_SECONDS = 0.5;
     public static double SETTLE_SECONDS = 0.5;
-    public static double AUTO_LAUNCH_SPEED_TRIM = -15.0; // Trim flywheel target speed in auto to prevent overshooting (ticks/sec)
+    public static double AUTO_LAUNCH_SPEED_TRIM = 10.0; // Match TeleOp's small field-tested boost for slightly short shots (ticks/sec)
     public static boolean REQUIRE_ALLIANCE_TAG_BEFORE_LAUNCH = true;
 
     private final Sensors sensors;
